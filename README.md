@@ -1,80 +1,62 @@
 # Abhi Kiya
 
-**Walk in ready.** Get the exact document checklist and live guidance from someone who *just* visited the same Pakistani service center — for **Rs 50**.
+**Walk in ready.** Get the exact document checklist for a Pakistani service-center branch from someone who was at that counter today, for **Rs 50**.
 
----
+Abhi Kiya is a product of **Techsops (Pvt.) Ltd.**, Lahore, Pakistan. This repository is **Phase 1**: the public website and the approved mobile dashboard preview. It is ready to deploy on Vercel with no environment variables. Live accounts, realtime chat, and Rapid Gateway charges come in a later phase. The `/app` screen is an interactive preview and does not take payment.
 
-## The Problem
+## The problem
 
-If you've ever visited **NADRA, LESCO, SNGPL, the Passport Office, or Excise** in Pakistan, you already know the story:
+A trip to **NADRA**, **LESCO**, **SNGPL**, or a **Passport** office often costs half a day for a reason that only shows up at the window. The documents change by branch and by week. The website is old, a friend’s list is from last year, and the officer says to come back tomorrow.
 
-1. You check Google or ask a friend what documents to bring.
-2. You take half a day off, travel across the city, and wait in line for hours.
-3. At the counter, the officer says: *"Bring two attested copies of this form, a fresh utility bill, and come back tomorrow."*
+## The solution
 
-Requirements change quietly from **branch to branch** and **week to week**. Official websites are often outdated, YouTube videos are months old, and nobody knows what a specific counter is actually asking for *today*. Millions of hours and thousands of rupees in fuel and lost workdays are wasted every single week on avoidable repeat trips.
+Abhi Kiya connects two people at the right moment.
 
----
+- **Guide.** Someone who just finished at that exact branch posts the documents the counter actually took, with the visit time, and answers a question in chat.
+- **Seeker.** Someone who is about to go picks the branch and the service, pays Rs 50, and unlocks that checklist before leaving home.
 
-## Our Solution
+## Pricing
 
-**Abhi Kiya** connects two everyday people at the exact right moment:
-
-- **The Guide (someone who just visited):** Just finished renewing a Smart CNIC at NADRA Shimla Pahari or applying for a new meter at LESCO Gulberg? They open Abhi Kiya, post the exact documents they actually needed today, upload proof of their visit (token/receipt), and answer quick questions in chat.
-- **The Seeker (someone going soon):** Picks the exact office, branch, and service they need, sees guides who visited recently, pays **Rs 50**, and instantly unlocks the verified checklist plus live in-app chat with that guide.
-
-No guessing. No outdated blogs. Just real, branch-specific information from someone who was standing at that exact counter hours ago.
-
----
-
-## How It Works
-
-### For Seekers (Going to a Service Center)
-1. **Pick your office & service** — Choose NADRA, LESCO, SNGPL, Passport, or Excise, select your Lahore branch, and pick the service.
-2. **Choose a recent Guide** — See people who visited that exact branch recently, with their visit date and verification badge.
-3. **Pay Rs 50** — Pay easily through **Rapid Gateway** (JazzCash, Easypaisa, Raast, or Debit Card).
-4. **Unlock checklist & chat live** — Tick off every required original and photocopy before leaving home, and message your guide if you have a quick question.
-5. **Protected by Rs 25 refund** — If a checklist is wrong or incomplete and you report an issue, Rs 25 is returned automatically.
-
-### For Guides (Just Visited a Service Center)
-1. **Log your recent visit** — Select the office, branch, service, and date you visited.
-2. **Build the checklist** — List the exact documents, copies, and counter tips that worked for you.
-3. **Upload visit proof** — Share a quick photo of your token or receipt so seekers know it's real.
-4. **Earn Rs 40 per booking** — Every time someone unlocks your checklist and chats with you, you earn **Rs 40** (with **Rs 10** going to the platform) and can withdraw to JazzCash, Easypaisa, or Raast.
-
----
-
-## Simple, Fair Pricing
-
-| Item | Amount |
-| :--- | :--- |
+| What | Amount |
+| --- | --- |
 | Seeker pays per booking | **Rs 50** |
-| Guide earns per booking | **Rs 40** |
+| Guide earns | **Rs 40** |
 | Platform fee | **Rs 10** |
-| Refund protection on reported issue | **Rs 25 returned** |
+| Refund protection if a checklist issue is reported | **Rs 25 back** |
 
----
+The Rs 25 is part of the Rs 50. It is not an extra charge. Payments, when bookings are live, are collected by **Rapid Gateway** (`rapidgateway.pk`) with JazzCash, Easypaisa, Raast, or a debit card.
 
-## Key Features
+## What you can open
 
-- **Mobile-first web app** designed to look and feel like a native mobile app on any phone.
-- **GSAP ScrollTrigger showcase** explaining the problem, solution, pricing, and stories smoothly on scroll.
-- **Branch- and date-stamped checklists** so you always know how fresh the information is.
-- **Live two-device in-app chat** powered by Supabase Realtime.
-- **Authentic Pakistani payments** integrated via Rapid Gateway (JazzCash, Easypaisa, Raast, and cards).
-- **Separate Seeker & Guide accounts** with pre-seeded demo credentials for quick testing.
+- `/` — public showcase. Scroll-driven story of the problem, the three-step solution, pricing, Lahore testimonials, and contact.
+- `/app` — the approved mobile dashboard. Search filters service centers and guides. A guide card opens a slide-up sheet with the branch, visit time, rating, locked checklist, and Rs 50 unlock preview.
+- `/privacy`, `/refund-policy`, `/terms` — merchant pages for Rapid Gateway review.
+- Contact: **support@abhikiya.pk**, Abhi Kiya by Techsops (Pvt.) Ltd., Lahore, Pakistan. The form opens your email app. It does not store a submission.
 
----
+## Tech stack
 
-## Tech Stack
+- Next.js (App Router) and TypeScript
+- Tailwind CSS
+- shadcn/ui
+- lucide-react
+- GSAP and ScrollTrigger, with `@gsap/react`
+- Framer Motion
 
-- **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui
-- **Motion & Animations:** GSAP + ScrollTrigger, Framer Motion, Lucide Icons
-- **Backend & Realtime:** Supabase (PostgreSQL, Auth, Realtime Chat, Storage)
-- **Payments:** Rapid Gateway (`rapidgateway.pk`)
+Phase 1 does not need a database, an API key, or any environment variable to build or render.
 
----
+## Run it
 
-## Built For
+```bash
+npm install
+npm run dev
+```
 
-Built in **72 hours** as a Lahore, Pakistan buildathon project by **Techsops (Pvt.) Ltd.** to solve one of the most relatable everyday frustrations in Pakistan.
+Open [http://localhost:3000](http://localhost:3000).
+
+```bash
+npm run build
+```
+
+## Deploy on Vercel
+
+Import this repository. Framework preset: Next.js. Do not add environment variables for Phase 1. Deploy, then submit the live URL, plus `/privacy`, `/refund-policy`, and `/terms`, for Rapid Gateway merchant approval.
