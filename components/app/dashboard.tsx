@@ -67,7 +67,8 @@ export function Dashboard({ heading = "p" }: { heading?: "h1" | "p" }) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<TabId>("home");
   const [selected, setSelected] = useState<Visit | null>(null);
-  const [unlocked, setUnlocked] = useState<Record<string, boolean>>({});
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const [payError, setPayError] = useState<string | null>(null);
   const [bellOpen, setBellOpen] = useState(false);
   const [unread, setUnread] = useState(true);
   const [messages, setMessages] = useState(starterMessages);
@@ -106,6 +107,33 @@ export function Dashboard({ heading = "p" }: { heading?: "h1" | "p" }) {
   function openBell() {
     setBellOpen((open) => !open);
     setUnread(false);
+  }
+
+  async function payForGuide(guide: Visit) {
+    setPayingId(guide.id);
+    setPayError(null);
+    try {
+      const response = await fetch("/api/payments/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          guideId: guide.id,
+          guideName: guide.name,
+          centerName: guide.branch,
+          serviceName: guide.service,
+        }),
+      });
+      const payload = (await response.json()) as { checkoutUrl?: string; error?: string };
+      if (!response.ok || !payload.checkoutUrl) {
+        setPayError(payload.error ?? "Payment could not be started. Please try again.");
+        setPayingId(null);
+        return;
+      }
+      window.location.assign(payload.checkoutUrl);
+    } catch {
+      setPayError("Payment could not be started. Please try again.");
+      setPayingId(null);
+    }
   }
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -251,10 +279,12 @@ export function Dashboard({ heading = "p" }: { heading?: "h1" | "p" }) {
           <GuideSheet
             key={selected.id}
             guide={selected}
-            unlocked={Boolean(unlocked[selected.id])}
+            unlocked={false}
             reduce={Boolean(reduce)}
             onClose={() => setSelected(null)}
-            onUnlock={() => setUnlocked((current) => ({ ...current, [selected.id]: true }))}
+            paying={payingId === selected.id}
+            payError={payError}
+            onPay={() => payForGuide(selected)}
           />
         ) : null}
       </AnimatePresence>
@@ -491,13 +521,17 @@ function GuideSheet({
   unlocked,
   reduce,
   onClose,
-  onUnlock,
+  paying,
+  payError,
+  onPay,
 }: {
   guide: Visit;
   unlocked: boolean;
   reduce: boolean;
+  paying: boolean;
+  payError: string | null;
   onClose: () => void;
-  onUnlock: () => void;
+  onPay: () => void;
 }) {
   const Icon = serviceIcons[guide.office];
 
@@ -568,9 +602,7 @@ function GuideSheet({
                 <li key={item}>{item}</li>
               ))}
             </ol>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Nothing was charged. When bookings are live, our payment processor collects the Rs 50.
-            </p>
+            <p className="text-sm leading-6 text-muted-foreground">This checklist is open for this booking.</p>
           </div>
         ) : (
           <ul className="flex flex-col gap-2" aria-hidden="true">
@@ -581,12 +613,13 @@ function GuideSheet({
         )}
         </div>
         <div className="flex shrink-0 flex-col gap-3 bg-foreground p-4 text-background">
-          <p className="text-sm text-background/70">Unlock preview</p>
+          <p className="text-sm text-background/70">Unlock for Rs 50</p>
           <p className="text-3xl font-extrabold tracking-tight">Rs 50</p>
           <p className="text-sm leading-5 text-background/75">Rs 40 to the guide · Rs 10 platform · Rs 25 refund protection</p>
+          {payError ? <p className="text-sm text-secondary">{payError}</p> : null}
           {unlocked ? null : (
-            <Button type="button" variant="secondary" size="xl" onClick={onUnlock}>
-              Preview unlock
+            <Button type="button" variant="secondary" size="xl" onClick={onPay} disabled={paying}>
+              {paying ? "Starting secure checkout…" : "Unlock for Rs 50"}
             </Button>
           )}
         </div>

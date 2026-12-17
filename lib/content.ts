@@ -221,6 +221,11 @@ export const testimonials = [
   },
 ] as const;
 
+export function findVisit(id: string) {
+  if (featuredVisit.id === id) return featuredVisit;
+  return guides.find((guide) => guide.id === id);
+}
+
 export function matchesQuery(query: string, parts: string[]) {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
