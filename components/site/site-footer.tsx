@@ -11,7 +11,7 @@ export function SiteFooter() {
         <div className="flex flex-col justify-between gap-8 sm:flex-row sm:items-start">
           <div className="flex max-w-sm flex-col gap-3">
             <Link href="/" className="w-fit rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-              <AbhiKiyaLogo size="sm" />
+              <AbhiKiyaLogo size="lg" />
             </Link>
             <p className="text-sm leading-6 text-muted-foreground">
               Walk in ready. Branch-specific checklists from someone who visited that counter today.

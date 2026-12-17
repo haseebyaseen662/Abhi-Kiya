@@ -17,7 +17,7 @@ export default function PrivacyPage() {
     >
       <LegalSection title="Who we are">
         <p>
-          {site.company}, {site.city}, operates Abhi Kiya. For privacy questions, email{" "}
+          Abhi Kiya, {site.city}, operates this service. For privacy questions, email{" "}
           <a className="font-medium text-primary underline-offset-4 hover:underline" href={`mailto:${site.email}`}>
             {site.email}
           </a>
@@ -46,10 +46,11 @@ export default function PrivacyPage() {
       </LegalSection>
       <LegalSection title="Payments">
         <p>
-          Payments are processed by Rapid Gateway, which supports JazzCash, Easypaisa, Raast, and debit cards. Abhi Kiya
-          does not store wallet PINs, full card numbers, or card security codes. Rapid Gateway receives the payment
-          details required to take the Rs 50 and to send a refund. We keep a booking reference, the amount, the method
-          type, and the payment status so we can show the booking and handle the Rs 25 protection.
+          Payments are processed by our licensed payment partner, which supports JazzCash, Easypaisa, Raast, and debit
+          cards. Abhi Kiya does not store wallet PINs, full card numbers, or card security codes. Our payment processor
+          receives the details required to take the Rs 50 and to send a refund. We keep a booking reference, the amount,
+          the method type, and the payment status so we can show the booking and handle the Rs 25 protection. Account
+          data is held on secure cloud infrastructure.
         </p>
       </LegalSection>
       <LegalSection title="How we use information">
@@ -67,7 +68,8 @@ export default function PrivacyPage() {
         <p>
           A guide sees the seeker’s messages for that booking. A seeker sees the guide’s name, the visit details the
           guide published, and the checklist after unlock. Our team can review a booking, a checklist, and a chat when
-          we are handling support, a refund report, or abuse. Rapid Gateway sees what it needs to process the payment.
+          we are handling support, a refund report, or abuse. Our payment processor sees what it needs to take or return
+          a payment.
           We may also share information if Pakistani law requires it.
         </p>
       </LegalSection>

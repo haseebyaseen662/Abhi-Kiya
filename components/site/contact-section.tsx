@@ -4,7 +4,6 @@ import { useRef, useState, type FormEvent } from "react";
 import { Mail, MapPin } from "lucide-react";
 import { toast } from "sonner";
 
-import { DualArch } from "@/components/brand/dual-arch";
 import { SectionHeading } from "@/components/site/section-heading";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -60,8 +59,7 @@ export function ContactSection() {
   }
 
   return (
-    <section id="contact" ref={root} className="relative scroll-mt-24 overflow-hidden py-20 sm:py-28">
-      <DualArch className="opacity-80" />
+    <section id="contact" ref={root} className="relative scroll-mt-24 py-20 sm:py-28">
       <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-12 px-5">
         <SectionHeading eyebrow="Contact" title="Write to us from Lahore.">
           {site.company} reads {site.email}.
@@ -89,8 +87,7 @@ export function ContactSection() {
               </div>
             </div>
             <p className="text-sm leading-6 text-muted-foreground">
-              For seekers, guides, and Rapid Gateway merchant review. This form opens your email app. It does not store
-              a copy on our server.
+              For seekers and guides. This form opens your email app. It does not store a copy on a server.
             </p>
           </div>
           <form onSubmit={onSubmit} noValidate>

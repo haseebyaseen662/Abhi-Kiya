@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 
-import { DualArch } from "@/components/brand/dual-arch";
 import { problems } from "@/lib/content";
 import { gsap, useGSAP } from "@/lib/gsap";
 
@@ -111,7 +110,6 @@ export function Problem() {
 
   return (
     <section id="problem" ref={root} className="relative scroll-mt-24">
-      <DualArch className="opacity-80" />
       <div data-story="pin" className="relative mx-auto w-full max-w-6xl px-5 py-20 sm:py-28 lg:flex lg:min-h-dvh lg:items-center lg:py-10">
         <div className="grid w-full items-center gap-10 lg:grid-cols-[0.86fr_1.14fr]">
           <div className="flex flex-col gap-5">

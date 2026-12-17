@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 
-import { DualArch } from "@/components/brand/dual-arch";
 import { SectionHeading } from "@/components/site/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { testimonials } from "@/lib/content";
@@ -33,8 +32,7 @@ export function Testimonials() {
   );
 
   return (
-    <section id="testimonials" ref={root} className="relative scroll-mt-24 overflow-hidden py-20 sm:py-28">
-      <DualArch className="opacity-80" />
+    <section id="testimonials" ref={root} className="relative scroll-mt-24 py-20 sm:py-28">
       <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-12 px-5">
         <SectionHeading eyebrow="Testimonials" title="Lahore, from both sides of the counter.">
           Fictional stories in the voice of seekers and guides. The branches are the ones the product is built for.

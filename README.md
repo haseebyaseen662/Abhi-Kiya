@@ -2,7 +2,7 @@
 
 **Walk in ready.** Get the exact document checklist for a Pakistani service-center branch from someone who was at that counter today, for **Rs 50**.
 
-Abhi Kiya is a product of **Techsops (Pvt.) Ltd.**, Lahore, Pakistan. This repository is **Phase 1**: the public website and the approved mobile dashboard preview. It is ready to deploy on Vercel with no environment variables. Live accounts, realtime chat, and Rapid Gateway charges come in a later phase. The `/app` screen is an interactive preview and does not take payment.
+Abhi Kiya is based in **Lahore, Pakistan**. This repository is **Phase 1**: the public website, registration preview, and the approved mobile dashboard. It builds and renders with no environment variables. Live accounts and payments come later. The `/app` screen is an interactive preview and does not take payment.
 
 ## The problem
 
@@ -24,39 +24,24 @@ Abhi Kiya connects two people at the right moment.
 | Platform fee | **Rs 10** |
 | Refund protection if a checklist issue is reported | **Rs 25 back** |
 
-The Rs 25 is part of the Rs 50. It is not an extra charge. Payments, when bookings are live, are collected by **Rapid Gateway** (`rapidgateway.pk`) with JazzCash, Easypaisa, Raast, or a debit card.
+The Rs 25 is part of the Rs 50. It is not an extra charge. Seekers pay with JazzCash, Easypaisa, Raast, or a debit card.
 
 ## What you can open
 
-- `/` — public showcase. Scroll-driven story of the problem, the three-step solution, pricing, Lahore testimonials, and contact.
-- `/app` — the approved mobile dashboard. Search filters service centers and guides. A guide card opens a slide-up sheet with the branch, visit time, rating, locked checklist, and Rs 50 unlock preview.
-- `/privacy`, `/refund-policy`, `/terms` — merchant pages for Rapid Gateway review.
-- Contact: **support@abhikiya.pk**, Abhi Kiya by Techsops (Pvt.) Ltd., Lahore, Pakistan. The form opens your email app. It does not store a submission.
+- `/` — public showcase: the problem, the three-step solution, pricing, Lahore testimonials, and contact.
+- `/register?role=seeker` and `/register?role=guide` — registration preview. Nothing is stored.
+- `/app` — interactive mobile preview. Search filters service centers and guides. A guide card opens the branch, visit time, rating, locked checklist, and Rs 50 unlock preview.
+- `/privacy`, `/refund-policy`, `/terms` — policies for Abhi Kiya, Lahore.
+- Contact: **support@abhikiya.pk**, Abhi Kiya, Lahore, Pakistan. The form opens your email app. It does not store a submission.
 
-## Tech stack
+## For developers
 
-- Next.js (App Router) and TypeScript
-- Tailwind CSS
-- shadcn/ui
-- lucide-react
-- GSAP and ScrollTrigger, with `@gsap/react`
-- Framer Motion
-
-Phase 1 does not need a database, an API key, or any environment variable to build or render.
-
-## Run it
+The app is a TypeScript web project with no required environment variables. Install dependencies, then run the dev server or a production build:
 
 ```bash
 npm install
 npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-```bash
 npm run build
 ```
 
-## Deploy on Vercel
-
-Import this repository. Framework preset: Next.js. Do not add environment variables for Phase 1. Deploy, then submit the live URL, plus `/privacy`, `/refund-policy`, and `/terms`, for Rapid Gateway merchant approval.
+Open [http://localhost:3000](http://localhost:3000).

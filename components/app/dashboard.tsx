@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 
 import { AbhiKiyaLogo } from "@/components/brand/abhi-kiya-logo";
-import { FrameLines } from "@/components/brand/frame-lines";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -119,10 +118,9 @@ export function Dashboard({ heading = "p" }: { heading?: "h1" | "p" }) {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-background text-foreground">
-      <FrameLines />
-      <header className="relative z-20 flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-        <Link href="/" aria-label="Abhi Kiya, back to website" className="rounded-md">
-          <AbhiKiyaLogo size="sm" />
+      <header className="relative z-20 flex items-center justify-between gap-3 px-4 pt-3 pb-2">
+        <Link href="/" aria-label="Abhi Kiya, back to website" className="shrink-0 rounded-md">
+          <AbhiKiyaLogo size="app" />
         </Link>
         <button
           type="button"
@@ -138,7 +136,10 @@ export function Dashboard({ heading = "p" }: { heading?: "h1" | "p" }) {
 
       <div
         ref={scrollerRef}
-        className={cn("relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-4", selected && "overflow-hidden")}
+        className={cn(
+          "phone-scroll relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-4",
+          selected && "overflow-hidden",
+        )}
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -464,8 +465,7 @@ function AccountTab() {
         </div>
       </div>
       <p className="text-sm leading-6 text-muted-foreground">
-        This is the approved app preview. Payments are not processed here. Live bookings will charge Rs 50 through Rapid
-        Gateway.
+        This is an interactive preview. Nothing is charged here. A live booking is Rs 50, paid with JazzCash, Easypaisa, Raast, or a debit card.
       </p>
       <nav className="flex flex-col gap-2 text-sm font-medium" aria-label="Account">
         <Link href="/" className="rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10">
@@ -512,9 +512,9 @@ function GuideSheet({
         animate={{ y: 0 }}
         exit={reduce ? undefined : { y: "100%" }}
         transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 38 }}
-        className="absolute inset-x-0 bottom-0 z-10 flex max-h-[86%] flex-col rounded-t-3xl bg-background"
+        className="phone-scroll absolute inset-x-0 bottom-0 z-10 flex max-h-[86%] flex-col overflow-hidden rounded-t-3xl bg-background"
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-4">
+        <div className="phone-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-4">
         <div className="mx-auto h-1.5 w-12 shrink-0 rounded-full bg-border" />
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -569,7 +569,7 @@ function GuideSheet({
               ))}
             </ol>
             <p className="text-sm leading-6 text-muted-foreground">
-              Nothing was charged. When bookings are live, Rapid Gateway collects the Rs 50.
+              Nothing was charged. When bookings are live, our payment processor collects the Rs 50.
             </p>
           </div>
         ) : (

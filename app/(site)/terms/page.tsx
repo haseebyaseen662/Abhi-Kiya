@@ -7,7 +7,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Terms of service",
   description:
-    "Terms for seekers, guides, digital checklist guidance, and Rapid Gateway payments on Abhi Kiya.",
+    "Terms for seekers, guides, digital checklist guidance, and payments on Abhi Kiya.",
 };
 
 export default function TermsPage() {
@@ -18,8 +18,8 @@ export default function TermsPage() {
     >
       <LegalSection title="Agreement">
         <p>
-          {site.company}, {site.city}, offers Abhi Kiya. By using the website or, when it opens, a seeker or guide
-          account, you agree to these terms and to the <Link href="/privacy">privacy policy</Link> and the{" "}
+          These terms are between you and Abhi Kiya, {site.city}. By using the website or, when it opens, a seeker or
+          guide account, you agree to these terms and to the <Link href="/privacy">privacy policy</Link> and the{" "}
           <Link href="/refund-policy">refund and cancellation policy</Link>. If you do not agree, do not use the
           service.
         </p>
@@ -52,15 +52,12 @@ export default function TermsPage() {
           counters.
         </p>
       </LegalSection>
-      <LegalSection title="Fees and Rapid Gateway">
+      <LegalSection title="Fees and payments">
         <p>
-          The seeker pays Rs 50 per booking. Rs 40 goes to the guide and Rs 10 is the platform fee. Payments are
-          processed by Rapid Gateway (
-          <a className="font-medium text-primary underline-offset-4 hover:underline" href="https://rapidgateway.pk" target="_blank" rel="noopener noreferrer">
-            rapidgateway.pk
-          </a>
-          ) using JazzCash, Easypaisa, Raast, or a debit card. Abhi Kiya does not store wallet PINs or full card
-          numbers. The interactive screen at <Link href="/app">/app</Link> is a preview and does not take payment.
+          The seeker pays Rs 50 per booking. Rs 40 goes to the guide and Rs 10 is the platform fee. Pay securely using
+          JazzCash, Easypaisa, Raast, or a debit card. Our licensed payment partner processes the charge. Abhi Kiya does
+          not store wallet PINs or full card numbers. The interactive screen at <Link href="/app">/app</Link> is a
+          preview and does not take payment.
         </p>
       </LegalSection>
       <LegalSection title="Refunds">
@@ -111,7 +108,7 @@ export default function TermsPage() {
       </LegalSection>
       <LegalSection title="Contact">
         <p>
-          {site.company}, {site.city}. Email{" "}
+          Abhi Kiya, {site.city}. Email{" "}
           <a className="font-medium text-primary underline-offset-4 hover:underline" href={`mailto:${site.email}`}>
             {site.email}
           </a>

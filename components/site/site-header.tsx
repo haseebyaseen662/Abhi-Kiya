@@ -21,9 +21,9 @@ import { cn } from "@/lib/utils";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
-        <Link href="/" className="rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-          <AbhiKiyaLogo size="sm" />
+      <div className="mx-auto flex h-[4.5rem] w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
+        <Link href="/" className="shrink-0 rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          <AbhiKiyaLogo size="nav" />
         </Link>
         <nav className="hidden items-center gap-6 lg:flex" aria-label="Page">
           {navLinks.map((link) => (
@@ -33,15 +33,8 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <Link
-            href="/app"
-            aria-label="Open App"
-            className={cn(buttonVariants({ variant: "ink", size: "icon-lg" }), "sm:hidden")}
-          >
-            <ArrowRight className="text-primary" />
-          </Link>
-          <Link href="/app" className={cn(buttonVariants({ variant: "ink", size: "lg" }), "hidden sm:inline-flex")}>
-            Open App
+          <Link href="/register" className={cn(buttonVariants({ variant: "ink", size: "lg" }), "hidden md:inline-flex")}>
+            Register
             <ArrowRight data-icon="inline-end" className="text-primary" />
           </Link>
           <Sheet>
@@ -66,9 +59,11 @@ export function SiteHeader() {
                 ))}
               </nav>
               <SheetFooter>
-                <SheetClose render={<Link href="/app" className={cn(buttonVariants({ variant: "ink", size: "xl" }))} />}>
-                  Open App
-                  <ArrowRight data-icon="inline-end" className="text-primary" />
+                <SheetClose render={<Link href="/register?role=seeker" className={cn(buttonVariants({ variant: "ink", size: "xl" }))} />}>
+                  Register as a Seeker
+                </SheetClose>
+                <SheetClose render={<Link href="/register?role=guide" className={cn(buttonVariants({ variant: "outline", size: "xl" }))} />}>
+                  Earn as a Guide
                 </SheetClose>
               </SheetFooter>
             </SheetContent>

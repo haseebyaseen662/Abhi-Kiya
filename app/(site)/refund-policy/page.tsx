@@ -24,8 +24,8 @@ export default function RefundPolicyPage() {
           <li>Rs 25 refund protection is part of the Rs 50. It is not an extra fee.</li>
         </ul>
         <p>
-          Payment is collected by Rapid Gateway using JazzCash, Easypaisa, Raast, or a debit card. The public preview
-          at <Link href="/app">/app</Link> does not charge a payment.
+          Pay securely using JazzCash, Easypaisa, Raast, or a debit card. Our payment processor handles the charge. The
+          public preview at <Link href="/app">/app</Link> does not charge a payment.
         </p>
       </LegalSection>
       <LegalSection title="What is delivered">
@@ -38,7 +38,7 @@ export default function RefundPolicyPage() {
       <LegalSection title="Cancellation before unlock">
         <p>
           If the seeker cancels before the checklist is unlocked, nothing has been delivered. The full Rs 50 is
-          refunded through the original Rapid Gateway method.
+          refunded through the original payment method.
         </p>
       </LegalSection>
       <LegalSection title="Rs 25 refund protection">
@@ -49,9 +49,9 @@ export default function RefundPolicyPage() {
           <li>for a different branch, service, or day than the one booked.</li>
         </ul>
         <p>
-          When the report is confirmed, Rs 25 is refunded automatically to the seeker. The refund goes back through
-          Rapid Gateway to the same JazzCash wallet, Easypaisa wallet, Raast account, or debit card. How long it takes
-          to appear depends on that method.
+          When the report is confirmed, Rs 25 is refunded automatically to the seeker. The refund goes back through our
+          payment processor to the same JazzCash wallet, Easypaisa wallet, Raast account, or debit card. How long it
+          takes to appear depends on that method.
         </p>
         <p>
           The other Rs 25 is not refunded for a routine checklist issue, because the digital note and the chat were

@@ -157,3 +157,12 @@
   background: var(--primary);
   color: var(--primary-foreground);
 }
+
+.phone-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.phone-scroll::-webkit-scrollbar {
+  display: none;
+}

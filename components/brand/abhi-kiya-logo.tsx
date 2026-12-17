@@ -5,13 +5,15 @@ type AbhiKiyaLogoProps = {
   variant?: "lockup" | "mark";
   tone?: "default" | "onDark";
   mark?: "brand" | "inverse";
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "app" | "nav" | "md" | "lg";
 };
 
 const sizes = {
   sm: { mark: "size-8", word: "text-xl" },
+  app: { mark: "size-10", word: "text-2xl" },
+  nav: { mark: "size-11", word: "text-[1.7rem]" },
   md: { mark: "size-11", word: "text-[1.65rem]" },
-  lg: { mark: "size-14", word: "text-3xl" },
+  lg: { mark: "size-14", word: "text-[2rem]" },
 } as const;
 
 export function AbhiKiyaLogo({
@@ -25,7 +27,7 @@ export function AbhiKiyaLogo({
   const scale = sizes[size];
 
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex items-center gap-3", className)}>
       <svg
         viewBox="0 0 64 64"
         className={cn("shrink-0", scale.mark, mark === "inverse" ? "text-white" : "text-primary")}
