@@ -67,12 +67,16 @@ export default function RefundPolicyPage() {
       <LegalSection title="How to report">
         <p>
           When bookings are live, report the issue from the booking and include the branch, the service, and what the
-          counter actually asked for. Until live bookings open, write to{" "}
+          counter actually asked for. Send disputes and refund claims to{" "}
+          <a className="font-medium text-primary underline-offset-4 hover:underline" href={`mailto:${site.disputesEmail}`}>
+            {site.disputesEmail}
+          </a>
+          . For anything else, write to{" "}
           <a className="font-medium text-primary underline-offset-4 hover:underline" href={`mailto:${site.email}`}>
             {site.email}
-          </a>{" "}
-          with the same details. A report that repeats without a new counter visit, or that misstates what the office
-          asked for, can be declined.
+          </a>
+          . A report that repeats without a new counter visit, or that misstates what the office asked for, can be
+          declined.
         </p>
       </LegalSection>
       <LegalSection title="Guides">

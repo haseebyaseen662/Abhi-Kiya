@@ -108,9 +108,13 @@ export default function TermsPage() {
       </LegalSection>
       <LegalSection title="Contact">
         <p>
-          Abhi Kiya, {site.city}. Email{" "}
+          Abhi Kiya, {site.city}. General questions and support:{" "}
           <a className="font-medium text-primary underline-offset-4 hover:underline" href={`mailto:${site.email}`}>
             {site.email}
+          </a>
+          . Disputes and refund claims:{" "}
+          <a className="font-medium text-primary underline-offset-4 hover:underline" href={`mailto:${site.disputesEmail}`}>
+            {site.disputesEmail}
           </a>
           .
         </p>

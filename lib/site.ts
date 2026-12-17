@@ -1,7 +1,8 @@
 export const site = {
   name: "Abhi Kiya",
   url: "https://abhikiya.pk",
-  email: "support@abhikiya.pk",
+  email: "abhikiyasupport@gmail.com",
+  disputesEmail: "abhikiyadispute@gmail.com",
   company: "Abhi Kiya",
   city: "Lahore, Pakistan",
   description:

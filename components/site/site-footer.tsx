@@ -16,6 +16,14 @@ export function SiteFooter() {
             <p className="text-sm leading-6 text-muted-foreground">
               Walk in ready. Branch-specific checklists from someone who visited that counter today.
             </p>
+            <p className="flex flex-col gap-1 text-sm">
+              <a className="text-foreground/80 hover:text-foreground" href={`mailto:${site.email}`}>
+                {site.email}
+              </a>
+              <a className="text-foreground/80 hover:text-foreground" href={`mailto:${site.disputesEmail}`}>
+                {site.disputesEmail}
+              </a>
+            </p>
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium" aria-label="Footer">
             {legalLinks.map((link) => (

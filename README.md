@@ -32,7 +32,7 @@ The Rs 25 is part of the Rs 50. It is not an extra charge. Seekers pay with Jazz
 - `/register?role=seeker` and `/register?role=guide` — registration preview. Nothing is stored.
 - `/app` — interactive mobile preview. Search filters service centers and guides. A guide card opens the branch, visit time, rating, locked checklist, and Rs 50 unlock preview.
 - `/privacy`, `/refund-policy`, `/terms` — policies for Abhi Kiya, Lahore.
-- Contact: **support@abhikiya.pk**, Abhi Kiya, Lahore, Pakistan. The form opens your email app. It does not store a submission.
+- Contact: **abhikiyasupport@gmail.com** for general questions and support. **abhikiyadispute@gmail.com** for disputes and refund claims. Abhi Kiya, Lahore, Pakistan. The form opens your email app. It does not store a submission.
 
 ## For developers
 
