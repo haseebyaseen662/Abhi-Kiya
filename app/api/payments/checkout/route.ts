@@ -36,7 +36,11 @@ export async function POST(request: Request) {
       serviceName,
       origin: appOrigin(request),
     });
-    return Response.json({ checkoutUrl: started.checkoutUrl, orderId: started.orderId });
+    return Response.json({
+      checkoutUrl: started.checkoutUrl,
+      tracker: started.tracker,
+      orderId: started.orderId,
+    });
   } catch (error) {
     if (error instanceof PaymentConfigError) {
       return Response.json({ error: error.message }, { status: 503 });

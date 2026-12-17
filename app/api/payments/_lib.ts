@@ -48,12 +48,13 @@ export function createOrderId() {
   return `bk_${randomUUID()}`;
 }
 
-type SessionBody = {
-  data?: { tracker?: { token?: string } };
+type InitBody = {
+  data?: { token?: string };
 };
 
 type ReporterBody = {
   data?: {
+    state?: string;
     tracker?: {
       token?: string;
       state?: string;
@@ -96,37 +97,23 @@ export async function startCheckout(input: {
   origin: string;
 }) {
   const keys = paymentKeys();
-  const session = (await processorFetch(keys, "/order/payments/v3/", {
+  const response = await fetch(`${keys.host}/order/v1/init`, {
     method: "POST",
+    headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      merchant_api_key: keys.apiKey,
-      intent: "CYBERSOURCE",
-      mode: "payment",
-      entry_mode: "raw",
+      client: keys.apiKey,
+      amount: BOOKING_PKR,
       currency: "PKR",
-      amount: BOOKING_MINOR,
-      include_fees: false,
-      metadata: {
-        source: "hosted",
-        order_id: input.orderId,
-        guide_id: input.guideId,
-        guide_name: input.guideName,
-        center_name: input.centerName,
-        service_name: input.serviceName,
-      },
+      environment: keys.environment,
     }),
-  })) as SessionBody;
-
-  const tracker = session.data?.tracker?.token;
-  if (!tracker) throw new PaymentRequestError();
-
-  const passport = (await processorFetch(keys, "/client/passport/v1/token", {
-    method: "POST",
-    body: JSON.stringify({}),
-  })) as { data?: string };
-
-  const tbt = typeof passport.data === "string" ? passport.data : "";
-  if (!tbt) throw new PaymentRequestError();
+    cache: "no-store",
+  });
+  const session = (await response.json().catch(() => null)) as InitBody | null;
+  const tracker = session?.data?.token;
+  if (!response.ok || !tracker) {
+    console.error("checkout init failed", response.status);
+    throw new PaymentRequestError();
+  }
 
   const redirect = new URL("/app/booking/complete", input.origin);
   redirect.searchParams.set("order_id", input.orderId);
@@ -134,16 +121,17 @@ export async function startCheckout(input: {
 
   const cancel = new URL("/app/booking/cancelled", input.origin);
   cancel.searchParams.set("order_id", input.orderId);
+  cancel.searchParams.set("guide_id", input.guideId);
 
-  const checkout = new URL("/embedded/", keys.host);
-  checkout.searchParams.set("environment", keys.environment);
-  checkout.searchParams.set("tracker", tracker);
-  checkout.searchParams.set("tbt", tbt);
-  checkout.searchParams.set("source", "hosted");
-  checkout.searchParams.set("redirect_url", redirect.toString());
-  checkout.searchParams.set("cancel_url", cancel.toString());
+  const checkoutUrl =
+    `${keys.host}/checkout/pay?env=${keys.environment}` +
+    `&beacon=${encodeURIComponent(tracker)}` +
+    `&source=custom` +
+    `&order_id=${encodeURIComponent(input.orderId)}` +
+    `&redirect_url=${encodeURIComponent(redirect.toString())}` +
+    `&cancel_url=${encodeURIComponent(cancel.toString())}`;
 
-  return { checkoutUrl: checkout.toString(), tracker, orderId: input.orderId };
+  return { checkoutUrl, tracker, orderId: input.orderId };
 }
 
 function amountIsBooking(amount: number | undefined) {
@@ -153,9 +141,11 @@ function amountIsBooking(amount: number | undefined) {
 export async function readPayment(tracker: string) {
   const keys = paymentKeys();
   const report = (await processorFetch(keys, `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`)) as ReporterBody;
-  const state = report.data?.tracker?.state ?? report.tracker?.state ?? report.state ?? "unknown";
+  const state = report.data?.state ?? report.data?.tracker?.state ?? report.tracker?.state ?? report.state ?? "unknown";
   const amount = report.data?.tracker?.purchase_totals?.quote_amount?.amount;
-  const paid = state === "TRACKER_ENDED" && (amount === undefined || amountIsBooking(amount));
+  const normalized = state.toUpperCase();
+  const ended = normalized === "TRACKER_ENDED" || normalized === "PAID" || normalized === "PAYMENT_SUCCEEDED";
+  const paid = ended && (amount === undefined || amountIsBooking(amount));
   return { status: state, verified: paid, tracker, amountPkr: BOOKING_PKR };
 }
 
@@ -182,5 +172,5 @@ export function webhookSignatureIsValid(rawBody: string, signature: string) {
 
 export function trackerSignatureIsValid(tracker: string, signature: string) {
   const keys = paymentKeys();
-  return signaturesMatch(hmacHex(tracker, keys.webhookSecret, "sha256"), signature);
+  return signaturesMatch(hmacHex(tracker, keys.secretKey, "sha256"), signature);
 }

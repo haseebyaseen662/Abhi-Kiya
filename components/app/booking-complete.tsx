@@ -18,6 +18,7 @@ type VerifyResponse = {
 export function BookingComplete() {
   const params = useSearchParams();
   const tracker = params.get("tracker")?.trim() ?? "";
+  const signature = params.get("sig")?.trim() ?? "";
   const guide = findVisit(params.get("guide_id")?.trim() ?? "");
   const [state, setState] = useState<"loading" | "paid" | "pending" | "error">(tracker ? "loading" : "pending");
   const [message, setMessage] = useState(
@@ -30,7 +31,9 @@ export function BookingComplete() {
     let cancelled = false;
     async function confirm() {
       try {
-        const response = await fetch(`/api/payments/verify?tracker=${encodeURIComponent(tracker)}`);
+        const query = new URLSearchParams({ tracker });
+        if (signature) query.set("sig", signature);
+        const response = await fetch(`/api/payments/verify?${query.toString()}`);
         const payload = (await response.json()) as VerifyResponse;
         if (cancelled) return;
         if (!response.ok) {
@@ -56,7 +59,7 @@ export function BookingComplete() {
     return () => {
       cancelled = true;
     };
-  }, [tracker]);
+  }, [tracker, signature]);
 
   if (state === "loading") {
     return (

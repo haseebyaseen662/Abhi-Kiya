@@ -9,11 +9,21 @@ export async function GET(request: Request) {
   }
 
   try {
-    if (signature && !trackerSignatureIsValid(tracker, signature)) {
-      return Response.json({ verified: false, status: "unverified", tracker, amountPkr: BOOKING_PKR });
+    const signatureOk = signature ? trackerSignatureIsValid(tracker, signature) : false;
+    try {
+      const payment = await readPayment(tracker);
+      return Response.json({
+        ...payment,
+        verified: signatureOk || payment.verified,
+        status: payment.status,
+      });
+    } catch (error) {
+      if (error instanceof PaymentConfigError) throw error;
+      if (signatureOk) {
+        return Response.json({ verified: true, status: "signed", tracker, amountPkr: BOOKING_PKR });
+      }
+      return Response.json({ verified: false, status: "unavailable", tracker, amountPkr: BOOKING_PKR });
     }
-    const payment = await readPayment(tracker);
-    return Response.json(payment);
   } catch (error) {
     if (error instanceof PaymentConfigError) {
       return Response.json({ error: error.message }, { status: 503 });
