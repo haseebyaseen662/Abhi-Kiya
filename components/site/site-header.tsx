@@ -48,7 +48,9 @@ export function SiteHeader() {
             </SheetTrigger>
             <SheetContent side="right">
               <SheetHeader>
-                <SheetTitle>Abhi Kiya</SheetTitle>
+                <SheetTitle className="pr-10 leading-none">
+                  <AbhiKiyaLogo size="nav" />
+                </SheetTitle>
                 <SheetDescription>Walk in ready.</SheetDescription>
               </SheetHeader>
               <nav className="flex flex-col gap-1 px-4" aria-label="Mobile">
