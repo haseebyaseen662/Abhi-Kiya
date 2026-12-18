@@ -5,7 +5,13 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
+export type ActionResult = { ok: true; id?: string } | { ok: false; error: string; duplicate?: boolean };
+
+export type OwnBooking = {
+  id: string;
+  paymentState: string;
+  tracker: string | null;
+};
 
 function friendly(error: { message?: string } | null, fallback: string) {
   const message = error?.message ?? "";
@@ -27,6 +33,22 @@ async function userId() {
   return { supabase, id: data.claims.sub };
 }
 
+export async function findOwnBooking(visitId: string): Promise<{ ok: true; booking: OwnBooking | null } | { ok: false; error: string }> {
+  const { supabase, id } = await userId();
+  if (!supabase || !id) return { ok: false, error: "Log in as a seeker before unlocking a checklist." };
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("id, payment_state, payment_tracker, created_at")
+    .eq("seeker_id", id)
+    .eq("visit_id", visitId)
+    .order("created_at", { ascending: false });
+  if (error) return { ok: false, error: "A seeker account is needed to book this checklist." };
+  const rows = data ?? [];
+  const row = rows.find((item) => item.payment_state.toLowerCase() === "paid") ?? rows[0];
+  if (!row) return { ok: true, booking: null };
+  return { ok: true, booking: { id: row.id, paymentState: row.payment_state, tracker: row.payment_tracker } };
+}
+
 export async function savePendingBooking(visitId: string, tracker: string): Promise<ActionResult> {
   const { supabase, id } = await userId();
   if (!supabase || !id) return { ok: false, error: "Log in as a seeker before unlocking a checklist." };
@@ -42,11 +64,28 @@ export async function savePendingBooking(visitId: string, tracker: string): Prom
   });
   if (error) {
     if (error.message.toLowerCase().includes("duplicate") || error.code === "23505") {
-      return { ok: true };
+      return { ok: false, error: "A booking for this visit already exists.", duplicate: true };
     }
     return { ok: false, error: "A seeker account is needed to book this checklist." };
   }
   return { ok: true };
+}
+
+export async function replacePendingTracker(bookingId: string, tracker: string): Promise<ActionResult> {
+  const { supabase, id } = await userId();
+  if (!id) return { ok: false, error: "Log in as a seeker before unlocking a checklist." };
+  const admin = createAdminClient();
+  const client = admin ?? supabase;
+  if (!client) return { ok: false, error: "Payment checkout could not be started. Please try again." };
+  const { data, error } = await client
+    .from("bookings")
+    .update({ payment_tracker: tracker, updated_at: new Date().toISOString() })
+    .eq("id", bookingId)
+    .eq("seeker_id", id)
+    .eq("payment_state", "pending")
+    .select("id");
+  if (error || !data?.length) return { ok: false, error: "Payment checkout could not be started. Please try again." };
+  return { ok: true, id: data[0].id };
 }
 
 export async function findPaidBooking(tracker: string) {

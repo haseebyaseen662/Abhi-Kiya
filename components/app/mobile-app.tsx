@@ -32,6 +32,9 @@ export function MobileApp({ heading = "h1", snapshot }: { heading?: "h1" | "p"; 
   const unread = snapshot.notifications.some((item) => !item.readAt);
   const guide = snapshot.account?.role === "guide";
   const paidVisitIds = new Set(snapshot.bookings.filter((booking) => booking.paymentState === "paid").map((booking) => booking.visitId));
+  const pendingVisitIds = new Set(
+    snapshot.bookings.filter((booking) => booking.paymentState !== "paid").map((booking) => booking.visitId),
+  );
 
   return (
     <div className="relative flex h-full min-h-0 flex-col bg-background text-foreground">
@@ -121,7 +124,13 @@ export function MobileApp({ heading = "h1", snapshot }: { heading?: "h1" | "p"; 
         </div>
       ) : null}
       {selected && !guide ? (
-        <GuideSheet visit={selected} paid={paidVisitIds.has(selected.id)} account={snapshot.account} onClose={() => setSelected(null)} />
+        <GuideSheet
+          visit={selected}
+          paid={paidVisitIds.has(selected.id)}
+          pending={pendingVisitIds.has(selected.id)}
+          account={snapshot.account}
+          onClose={() => setSelected(null)}
+        />
       ) : null}
     </div>
   );

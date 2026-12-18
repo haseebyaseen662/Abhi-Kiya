@@ -115,22 +115,19 @@ export async function startCheckout(input: {
     throw new PaymentRequestError();
   }
 
-  const redirect = new URL("/app/booking/complete", input.origin);
-  redirect.searchParams.set("order_id", input.orderId);
-  redirect.searchParams.set("guide_id", input.guideId);
-  redirect.searchParams.set("tracker", tracker);
-
+  const redirectUrl = new URL("/app/booking/complete", input.origin).toString();
   const cancel = new URL("/app/booking/cancelled", input.origin);
   cancel.searchParams.set("order_id", input.orderId);
   cancel.searchParams.set("guide_id", input.guideId);
 
-  const checkoutUrl =
-    `${keys.host}/checkout/pay?env=${keys.environment}` +
-    `&beacon=${encodeURIComponent(tracker)}` +
-    `&source=custom` +
-    `&order_id=${encodeURIComponent(input.orderId)}` +
-    `&redirect_url=${encodeURIComponent(redirect.toString())}` +
-    `&cancel_url=${encodeURIComponent(cancel.toString())}`;
+  const checkoutUrl = buildCheckoutPayUrl({
+    host: keys.host,
+    environment: keys.environment,
+    tracker,
+    orderId: input.orderId,
+    redirectUrl,
+    cancelUrl: cancel.toString(),
+  });
 
   return { checkoutUrl, tracker, orderId: input.orderId };
 }
@@ -139,14 +136,68 @@ function amountIsBooking(amount: number | undefined) {
   return amount === BOOKING_MINOR || amount === BOOKING_PKR;
 }
 
+const SETTLED_STATES = new Set(["TRACKER_ENDED", "PAID", "PAYMENT_SUCCEEDED"]);
+
+export function paymentLooksSettled(status: string) {
+  return SETTLED_STATES.has(status.trim().toUpperCase());
+}
+
+export type CheckoutStep = "create" | "replace" | "resume" | "review" | "unavailable" | "blocked";
+
+/** What a second attempt should do for a seeker and visit. `earlierPayment` is null when the status could not be read. */
+export function nextCheckoutStep(
+  booking: { paymentState: string; tracker: string | null } | null,
+  earlierPayment: { verified: boolean; status: string } | null,
+): CheckoutStep {
+  if (!booking) return "create";
+  const state = booking.paymentState.trim().toLowerCase();
+  if (state === "paid") return booking.tracker ? "resume" : "blocked";
+  if (state !== "pending") return "blocked";
+  if (!booking.tracker) return "replace";
+  if (!earlierPayment) return "unavailable";
+  if (earlierPayment.verified) return "resume";
+  if (paymentLooksSettled(earlierPayment.status)) return "review";
+  return "replace";
+}
+
+/**
+ * Hosted checkout stays on its success screen unless `webhooks=true`
+ * (platform sources such as shopify, woocommerce, and magento2 are the other paths).
+ * With `webhooks=true` the browser GETs `redirect_url?order_id&tracker` and sends no signature.
+ * `redirect_url` must not already contain a query string, because the success screen appends `?`.
+ */
+export function buildCheckoutPayUrl(input: {
+  host: string;
+  environment: "sandbox" | "production";
+  tracker: string;
+  orderId: string;
+  redirectUrl: string;
+  cancelUrl: string;
+}) {
+  const params = new URLSearchParams({
+    env: input.environment,
+    beacon: input.tracker,
+    source: "custom",
+    order_id: input.orderId,
+    webhooks: "true",
+    redirect_url: input.redirectUrl,
+    cancel_url: input.cancelUrl,
+  });
+  return `${input.host}/checkout/pay?${params.toString()}`;
+}
+
+export function bookingCompleteUrl(origin: string, tracker: string) {
+  const url = new URL("/app/booking/complete", origin);
+  url.searchParams.set("tracker", tracker);
+  return url.toString();
+}
+
 export async function readPayment(tracker: string) {
   const keys = paymentKeys();
   const report = (await processorFetch(keys, `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`)) as ReporterBody;
   const state = report.data?.state ?? report.data?.tracker?.state ?? report.tracker?.state ?? report.state ?? "unknown";
   const amount = report.data?.tracker?.purchase_totals?.quote_amount?.amount;
-  const normalized = state.toUpperCase();
-  const ended = normalized === "TRACKER_ENDED" || normalized === "PAID" || normalized === "PAYMENT_SUCCEEDED";
-  const paid = ended && (amount === undefined || amountIsBooking(amount));
+  const paid = paymentLooksSettled(state) && (amount === undefined || amountIsBooking(amount));
   return { status: state, verified: paid, tracker, amountPkr: BOOKING_PKR };
 }
 
