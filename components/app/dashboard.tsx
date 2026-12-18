@@ -7,7 +7,9 @@ import {
   ArrowRight,
   Bell,
   BookOpen,
+  Building2,
   CalendarDays,
+  Car,
   Flame,
   House,
   IdCard,
@@ -26,23 +28,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import {
-  featuredVisit,
-  guides,
-  matchesQuery,
-  notifications,
-  services,
-  type Office,
-  type Visit,
-} from "@/lib/content";
+import type { AccountProfile } from "@/lib/account";
+import { signOut } from "@/lib/auth-actions";
+import type { OfficeChip } from "@/lib/catalog";
+import { featuredVisit, guides, matchesQuery, notifications, type Visit } from "@/lib/content";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const serviceIcons: Record<Office, LucideIcon> = {
+const serviceIcons: Record<string, LucideIcon> = {
   NADRA: IdCard,
   LESCO: Zap,
   SNGPL: Flame,
   Passport: BookOpen,
+  Excise: Car,
 };
 
 const tabs = [
@@ -60,7 +58,17 @@ const starterMessages = [
   { id: 3, from: "guide" as const, text: "Rent agreement was enough, plus the landlord’s CNIC copy." },
 ];
 
-export function Dashboard({ heading = "p" }: { heading?: "h1" | "p" }) {
+export function Dashboard({
+  heading = "p",
+  chips,
+  catalogSource = "local",
+  account = null,
+}: {
+  heading?: "h1" | "p";
+  chips: OfficeChip[];
+  catalogSource?: "database" | "local";
+  account?: AccountProfile | null;
+}) {
   const Heading = heading;
   const reduce = useReducedMotion();
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -85,7 +93,7 @@ export function Dashboard({ heading = "p" }: { heading?: "h1" | "p" }) {
   const visibleGuides = guides.filter((guide) =>
     matchesQuery(query, [guide.name, guide.office, guide.branch, guide.service, guide.initials]),
   );
-  const activeOffice = services.find((service) => service.label.toLowerCase() === query.trim().toLowerCase())?.id;
+  const activeChip = chips.find((chip) => chip.label.toLowerCase() === query.trim().toLowerCase());
 
   useEffect(() => {
     scrollerRef.current?.scrollTo({ top: 0 });
@@ -185,7 +193,9 @@ export function Dashboard({ heading = "p" }: { heading?: "h1" | "p" }) {
                 onQuery={setQuery}
                 featuredVisible={featuredVisible}
                 guides={visibleGuides}
-                activeOffice={activeOffice}
+                chips={chips}
+                catalogSource={catalogSource}
+                activeChip={activeChip}
                 onOffice={selectOffice}
                 onOpen={setSelected}
               />
@@ -194,7 +204,7 @@ export function Dashboard({ heading = "p" }: { heading?: "h1" | "p" }) {
             {tab === "chat" ? (
               <ChatThread messages={messages} />
             ) : null}
-            {tab === "account" ? <AccountTab /> : null}
+            {tab === "account" ? <AccountTab account={account} /> : null}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -298,7 +308,9 @@ function HomeTab({
   onQuery,
   featuredVisible,
   guides: visibleGuides,
-  activeOffice,
+  chips,
+  catalogSource,
+  activeChip,
   onOffice,
   onOpen,
 }: {
@@ -307,13 +319,14 @@ function HomeTab({
   onQuery: (value: string) => void;
   featuredVisible: boolean;
   guides: Visit[];
-  activeOffice?: Office;
+  chips: OfficeChip[];
+  catalogSource: "database" | "local";
+  activeChip?: OfficeChip;
   onOffice: (label: string) => void;
   onOpen: (guide: Visit) => void;
 }) {
-  const serviceHit = services.some((service) =>
-    matchesQuery(query, [service.label, ...service.keywords]),
-  );
+  const serviceHit = chips.some((chip) => matchesQuery(query, [chip.label, chip.office, ...chip.keywords]));
+  const officeLabels = chips.length > 0 ? chips.map((chip) => chip.label).join(", ") : "NADRA, LESCO, SNGPL, Passport, or Excise";
 
   return (
     <>
@@ -361,19 +374,19 @@ function HomeTab({
         </button>
       ) : null}
 
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3" data-catalog-source={catalogSource}>
         <h2 className="text-base font-semibold">Service Centers</h2>
         <div className="grid grid-cols-4 gap-2">
-          {services.map((service) => {
-            const Icon = serviceIcons[service.id];
-            const dimmed = query.trim().length > 0 && !matchesQuery(query, [service.label, ...service.keywords]);
-            const pressed = activeOffice === service.id;
+          {chips.map((chip) => {
+            const Icon = serviceIcons[chip.office] ?? Building2;
+            const dimmed = query.trim().length > 0 && !matchesQuery(query, [chip.label, chip.office, ...chip.keywords]);
+            const pressed = activeChip?.id === chip.id;
             return (
               <button
-                key={service.id}
+                key={chip.id}
                 type="button"
                 aria-pressed={pressed}
-                onClick={() => onOffice(service.label)}
+                onClick={() => onOffice(chip.label)}
                 className={cn(
                   "flex flex-col items-center gap-2 rounded-2xl bg-card px-1 py-3 ring-1 ring-foreground/10",
                   dimmed && "opacity-40",
@@ -383,11 +396,17 @@ function HomeTab({
                 <span className="grid size-11 place-items-center rounded-full bg-secondary">
                   <Icon strokeWidth={2} className="size-5" />
                 </span>
-                <span className="text-[11px] font-medium">{service.label}</span>
+                <span className="text-[11px] font-medium">{chip.label}</span>
+                {pressed ? null : <span className="sr-only">{`${chip.branch}. ${chip.serviceNames.join(", ")}`}</span>}
               </button>
             );
           })}
         </div>
+        {activeChip ? (
+          <p className="text-sm text-muted-foreground">
+            {activeChip.branch} · {activeChip.serviceNames.join(", ")}
+          </p>
+        ) : null}
       </section>
 
       <section className="flex flex-col gap-3">
@@ -404,7 +423,7 @@ function HomeTab({
           <p className="rounded-2xl bg-secondary px-4 py-5 text-center text-sm">
             {serviceHit
               ? `No verified guide for ${query.trim()} yet.`
-              : `Nothing matches “${query.trim()}”. Try NADRA, LESCO, SNGPL, or Passport.`}
+              : `Nothing matches “${query.trim()}”. Try ${officeLabels}.`}
           </p>
         )}
       </section>
@@ -481,23 +500,61 @@ function ChatThread({ messages }: { messages: { id: number; from: "guide" | "see
   );
 }
 
-function AccountTab() {
+function accountInitials(name: string) {
+  const letters = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+  return letters || "A";
+}
+
+function roleLabel(role: AccountProfile["role"]) {
+  if (role === "guide") return "Guide";
+  if (role === "seeker") return "Seeker";
+  return "Member";
+}
+
+function AccountTab({ account }: { account: AccountProfile | null }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-account-role={account?.role ?? "guest"}>
       <h2 className="text-[1.7rem] font-semibold tracking-tight">Account</h2>
       <div className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
         <Avatar size="lg">
-          <AvatarFallback>G</AvatarFallback>
+          <AvatarFallback>{account ? accountInitials(account.displayName) : "G"}</AvatarFallback>
         </Avatar>
         <div>
-          <p className="font-semibold">Guest seeker</p>
-          <p className="text-sm text-muted-foreground">{site.city}</p>
+          <p className="font-semibold">{account ? account.displayName : "Guest seeker"}</p>
+          <p className="text-sm text-muted-foreground">
+            {account ? `${roleLabel(account.role)} · ${account.city}` : site.city}
+          </p>
+          {account?.phone ? <p className="text-sm text-muted-foreground">{account.phone}</p> : null}
         </div>
       </div>
+      {account ? (
+        <form action={signOut}>
+          <Button type="submit" variant="outline" className="h-11 w-full">
+            Log out
+          </Button>
+        </form>
+      ) : null}
       <p className="text-sm leading-6 text-muted-foreground">
-        This is an interactive preview. Nothing is charged here. A live booking is Rs 50, paid with JazzCash, Easypaisa, Raast, or a debit card.
+        {account
+          ? "You are signed in. A live booking is Rs 50, paid with JazzCash, Easypaisa, Raast, or a debit card."
+          : "You are browsing as a guest. Log in to use your seeker or guide account. A live booking is Rs 50, paid with JazzCash, Easypaisa, Raast, or a debit card."}
       </p>
       <nav className="flex flex-col gap-2 text-sm font-medium" aria-label="Account">
+        {account ? null : (
+          <>
+            <Link href="/login" className="rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10">
+              Log in
+            </Link>
+            <Link href="/register" className="rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10">
+              Register
+            </Link>
+          </>
+        )}
         <Link href="/" className="rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10">
           ← Back to Website
         </Link>
@@ -533,7 +590,7 @@ function GuideSheet({
   onClose: () => void;
   onPay: () => void;
 }) {
-  const Icon = serviceIcons[guide.office];
+  const Icon = serviceIcons[guide.office] ?? Building2;
 
   return (
     <motion.div className="absolute inset-0 z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>

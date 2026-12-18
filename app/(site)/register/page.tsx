@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { RegisterForm } from "@/components/site/register-form";
+import { getAccount } from "@/lib/account.server";
+import { officeChoices } from "@/lib/catalog";
+import { fetchCatalog } from "@/lib/catalog.server";
 
 export const metadata: Metadata = {
   title: "Register",
@@ -11,7 +15,14 @@ export const metadata: Metadata = {
 export default function RegisterPage() {
   return (
     <Suspense fallback={<div className="mx-auto min-h-[50vh] w-full max-w-xl px-5 py-16" />}>
-      <RegisterForm />
+      <RegisterScreen />
     </Suspense>
   );
+}
+
+async function RegisterScreen() {
+  const [account, catalog] = await Promise.all([getAccount(), fetchCatalog()]);
+  if (account) redirect("/app");
+
+  return <RegisterForm offices={officeChoices(catalog.centers)} />;
 }

@@ -33,6 +33,9 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "hidden md:inline-flex")}>
+            Log in
+          </Link>
           <Link href="/register" className={cn(buttonVariants({ variant: "ink", size: "lg" }), "hidden md:inline-flex")}>
             Register
             <ArrowRight data-icon="inline-end" className="text-primary" />
@@ -59,6 +62,9 @@ export function SiteHeader() {
                 ))}
               </nav>
               <SheetFooter>
+                <SheetClose render={<Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "xl" }))} />}>
+                  Log in
+                </SheetClose>
                 <SheetClose render={<Link href="/register?role=seeker" className={cn(buttonVariants({ variant: "ink", size: "xl" }))} />}>
                   Register as a Seeker
                 </SheetClose>

@@ -2,7 +2,7 @@
 
 **Walk in ready.** Get the exact document checklist for a Pakistani service-center branch from someone who was at that counter today, for **Rs 50**.
 
-Abhi Kiya is based in **Lahore, Pakistan**. This repository is **Phase 1**: the public website, registration preview, and the approved mobile dashboard. It builds and renders with no environment variables. Live accounts and payments come later. The `/app` screen is an interactive preview and does not take payment.
+Abhi Kiya is based in **Lahore, Pakistan**. This repository is the public website, registration, login, and the approved mobile dashboard. It builds with no environment variables. When the account variables in `.env.example` are set, registration stores a seeker or guide profile, login opens the app, and the app reads service centers and services from the database. The Rs 50 checkout is unchanged.
 
 ## The problem
 
@@ -29,14 +29,15 @@ The Rs 25 is part of the Rs 50. It is not an extra charge. Seekers pay with Jazz
 ## What you can open
 
 - `/` — public showcase: the problem, the three-step solution, pricing, Lahore testimonials, and contact.
-- `/register?role=seeker` and `/register?role=guide` — registration preview. Nothing is stored.
-- `/app` — interactive mobile preview. Search filters service centers and guides. A guide card opens the branch, visit time, rating, locked checklist, and Rs 50 unlock preview.
+- `/register?role=seeker` and `/register?role=guide` — create a seeker or guide account. Email is the login. Phone and city are saved on the profile. A new account confirms that email before logging in. The service center a guide picks is checked on the form; profiles do not store a center.
+- `/login` — sign in and open the app. Log out from the account tab.
+- `/app` — mobile app. Service centers and their services come from the database when the account variables are set. Search filters centers and the approved guide previews. A guide card opens the branch, visit time, rating, locked checklist, and Rs 50 unlock.
 - `/privacy`, `/refund-policy`, `/terms` — policies for Abhi Kiya, Lahore.
 - Contact: **abhikiyasupport@gmail.com** for general questions and support. **abhikiyadispute@gmail.com** for disputes and refund claims. Abhi Kiya, Lahore, Pakistan. The form opens your email app. It does not store a submission.
 
 ## For developers
 
-The app is a TypeScript web project with no required environment variables. Install dependencies, then run the dev server or a production build:
+The app is a TypeScript web project. It builds without environment variables. Copy `.env.example` and set the account variables in your host or local environment before registration, login, and live service-center data will work. Install dependencies, then run the dev server or a production build:
 
 ```bash
 npm install
