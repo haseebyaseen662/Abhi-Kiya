@@ -18,7 +18,7 @@ export async function getAccount(): Promise<AccountProfile | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, role, city, phone")
+    .select("display_name, role, city, phone, center_id")
     .eq("id", userId)
     .maybeSingle();
 
@@ -29,7 +29,19 @@ export async function getAccount(): Promise<AccountProfile | null> {
       role: null,
       city: "Lahore",
       phone: null,
+      centerId: null,
+      centerLabel: null,
     };
+  }
+
+  let centerLabel: string | null = null;
+  if (profile.center_id) {
+    const { data: center } = await supabase
+      .from("service_centers")
+      .select("office, branch")
+      .eq("id", profile.center_id)
+      .maybeSingle();
+    if (center) centerLabel = `${center.office} · ${center.branch}`;
   }
 
   return {
@@ -38,5 +50,7 @@ export async function getAccount(): Promise<AccountProfile | null> {
     role: asRole(profile.role),
     city: profile.city,
     phone: profile.phone,
+    centerId: profile.center_id,
+    centerLabel,
   };
 }

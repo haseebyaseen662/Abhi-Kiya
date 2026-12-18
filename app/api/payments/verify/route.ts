@@ -1,4 +1,5 @@
 import { PaymentConfigError, BOOKING_PKR, readPayment, trackerSignatureIsValid } from "@/app/api/payments/_lib";
+import { confirmPaidTracker } from "@/lib/app-actions";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -12,14 +13,17 @@ export async function GET(request: Request) {
     const signatureOk = signature ? trackerSignatureIsValid(tracker, signature) : false;
     try {
       const payment = await readPayment(tracker);
+      const verified = signatureOk || payment.verified;
+      if (verified) await confirmPaidTracker(tracker);
       return Response.json({
         ...payment,
-        verified: signatureOk || payment.verified,
+        verified,
         status: payment.status,
       });
     } catch (error) {
       if (error instanceof PaymentConfigError) throw error;
       if (signatureOk) {
+        await confirmPaidTracker(tracker);
         return Response.json({ verified: true, status: "signed", tracker, amountPkr: BOOKING_PKR });
       }
       return Response.json({ verified: false, status: "unavailable", tracker, amountPkr: BOOKING_PKR });

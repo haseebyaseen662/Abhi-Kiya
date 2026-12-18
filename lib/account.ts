@@ -6,4 +6,6 @@ export type AccountProfile = {
   role: AccountRole | null;
   city: string;
   phone: string | null;
+  centerId: string | null;
+  centerLabel: string | null;
 };

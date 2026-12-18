@@ -1,4 +1,5 @@
 import { PaymentConfigError, webhookSignatureIsValid } from "@/app/api/payments/_lib";
+import { confirmPaidTracker } from "@/lib/app-actions";
 
 type PaymentEvent = {
   type?: string;
@@ -27,8 +28,8 @@ export async function POST(request: Request) {
     event = {};
   }
 
-  if (event.type === "payment.succeeded" || event.type === "payment.failed") {
-    console.info("payment event", event.type, event.data?.tracker ?? "", event.data?.state ?? "");
+  if (event.type === "payment.succeeded" && event.data?.tracker) {
+    await confirmPaidTracker(event.data.tracker);
   }
 
   return new Response("OK", { status: 200 });

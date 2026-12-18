@@ -118,6 +118,7 @@ export async function startCheckout(input: {
   const redirect = new URL("/app/booking/complete", input.origin);
   redirect.searchParams.set("order_id", input.orderId);
   redirect.searchParams.set("guide_id", input.guideId);
+  redirect.searchParams.set("tracker", tracker);
 
   const cancel = new URL("/app/booking/cancelled", input.origin);
   cancel.searchParams.set("order_id", input.orderId);
