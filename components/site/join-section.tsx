@@ -23,6 +23,9 @@ export function JoinSection() {
             Earn as a Guide
           </Link>
         </div>
+        <Link href="/login" className="text-sm font-medium text-foreground/80 hover:text-foreground">
+          Already have an account? Log in
+        </Link>
       </div>
     </section>
   );
