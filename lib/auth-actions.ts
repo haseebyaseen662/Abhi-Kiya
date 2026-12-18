@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { fetchCatalog } from "@/lib/catalog.server";
-import { officeChoices } from "@/lib/catalog";
+import { centerChoices } from "@/lib/catalog";
 import type { AuthFormState } from "@/lib/auth-state";
 import { validateLogin, validateRegistration } from "@/lib/registration";
 import { createClient } from "@/lib/supabase/server";
@@ -38,7 +38,10 @@ function authMessage(error: { code?: string; status?: number }, kind: "register"
 
 export async function registerAccount(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const catalog = await fetchCatalog();
-  const parsed = validateRegistration(formData, officeChoices(catalog.centers));
+  const parsed = validateRegistration(
+    formData,
+    centerChoices(catalog.centers).map((center) => center.id),
+  );
   if (!parsed.ok) return { error: parsed.error, confirmation: null };
 
   const supabase = await createClient();
@@ -58,6 +61,7 @@ export async function registerAccount(_state: AuthFormState, formData: FormData)
         display_name: value.name,
         phone: value.phone ?? "",
         city: value.city,
+        center_id: value.role === "guide" ? value.center : "",
       },
     },
   });

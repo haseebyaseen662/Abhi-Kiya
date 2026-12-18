@@ -109,6 +109,13 @@ export function officeChoices(centers: CatalogCenter[]) {
   return choices;
 }
 
+export function centerChoices(centers: CatalogCenter[]) {
+  return sortCenters(centers).map((center) => ({
+    id: center.id,
+    label: `${center.office} · ${center.branch}`,
+  }));
+}
+
 export function toOfficeChips(centers: CatalogCenter[]): OfficeChip[] {
   const keywordByOffice = new Map<string, readonly string[]>(staticOffices.map((office) => [office.id, office.keywords]));
   const counts = new Map<string, number>();

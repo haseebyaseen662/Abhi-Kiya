@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 type Role = "seeker" | "guide";
 
-export function RegisterForm({ offices }: { offices: string[] }) {
+export function RegisterForm({ centers }: { centers: { id: string; label: string }[] }) {
   const router = useRouter();
   const params = useSearchParams();
   const role: Role = params.get("role") === "guide" ? "guide" : "seeker";
@@ -58,12 +58,12 @@ export function RegisterForm({ offices }: { offices: string[] }) {
         ))}
       </div>
 
-      <RegisterFields key={role} role={role} offices={offices} />
+      <RegisterFields key={role} role={role} centers={centers} />
     </div>
   );
 }
 
-function RegisterFields({ role, offices }: { role: Role; offices: string[] }) {
+function RegisterFields({ role, centers }: { role: Role; centers: { id: string; label: string }[] }) {
   const [state, action, pending] = useActionState(registerAccount, initialAuthState);
   const invalid = Boolean(state.error);
 
@@ -128,9 +128,9 @@ function RegisterFields({ role, offices }: { role: Role; offices: string[] }) {
                 <option value="" disabled>
                   Choose a center
                 </option>
-                {offices.map((center) => (
-                  <option key={center} value={center}>
-                    {center}
+                {centers.map((center) => (
+                  <option key={center.id} value={center.id}>
+                    {center.label}
                   </option>
                 ))}
               </select>
