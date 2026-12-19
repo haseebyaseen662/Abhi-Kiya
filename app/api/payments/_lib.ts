@@ -13,9 +13,19 @@ export class PaymentConfigError extends Error {
   }
 }
 
+export type PaymentRequestFailure = "network" | "timeout" | "http";
+
 export class PaymentRequestError extends Error {
-  constructor(message = "Payment checkout could not be started. Please try again.") {
+  readonly failure: PaymentRequestFailure;
+  readonly httpStatus: number | null;
+
+  constructor(
+    message = "Payment checkout could not be started. Please try again.",
+    details?: { failure?: PaymentRequestFailure; httpStatus?: number | null },
+  ) {
     super(message);
+    this.failure = details?.failure ?? "network";
+    this.httpStatus = details?.httpStatus ?? null;
   }
 }
 
@@ -85,7 +95,12 @@ function paymentSignal(existing?: AbortSignal | null) {
   return existing ? AbortSignal.any([existing, timeout]) : timeout;
 }
 
-async function processorFetch(keys: Keys, path: string, init?: RequestInit) {
+function requestFailure(error: unknown): PaymentRequestFailure {
+  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return "timeout";
+  return "network";
+}
+
+async function processorExchange(keys: Keys, path: string, init?: RequestInit) {
   let response: Response;
   try {
     response = await fetch(`${keys.host}${path}`, {
@@ -98,8 +113,8 @@ async function processorFetch(keys: Keys, path: string, init?: RequestInit) {
       cache: "no-store",
       signal: paymentSignal(init?.signal),
     });
-  } catch {
-    throw new PaymentRequestError();
+  } catch (error) {
+    throw new PaymentRequestError(undefined, { failure: requestFailure(error) });
   }
   const text = await response.text();
   let json: unknown = null;
@@ -110,8 +125,15 @@ async function processorFetch(keys: Keys, path: string, init?: RequestInit) {
       json = null;
     }
   }
-  if (!response.ok) throw new PaymentRequestError();
-  return json;
+  if (!response.ok) {
+    throw new PaymentRequestError(undefined, { failure: "http", httpStatus: response.status });
+  }
+  return { json, httpStatus: response.status };
+}
+
+async function processorFetch(keys: Keys, path: string, init?: RequestInit) {
+  const result = await processorExchange(keys, path, init);
+  return result.json;
 }
 
 export async function startCheckout(input: {
@@ -288,10 +310,88 @@ export function parsePaymentReport(report: ReporterBody, tracker: string) {
   return { status: state, verified: paid, tracker, amountPkr: BOOKING_PKR };
 }
 
+/** Same parse as confirmation, plus the amount the reporter actually returned. */
+export function inspectPaymentReport(report: ReporterBody, tracker: string) {
+  const payment = parsePaymentReport(report, tracker);
+  return { payment, amount: reporterAmount(report) ?? null };
+}
+
+export type PaymentInspection = {
+  payment: ReturnType<typeof parsePaymentReport>;
+  amount: number | null;
+  requestFailed: boolean;
+  httpStatus: number | null;
+  failure: PaymentRequestFailure | "unreadable" | null;
+};
+
 export async function readPayment(tracker: string) {
   const keys = paymentKeys();
   const report = (await processorFetch(keys, `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`)) as ReporterBody;
   return parsePaymentReport(report ?? {}, tracker);
+}
+
+/** Read the reporter for confirmation logging. Does not change the parsed payment decision. */
+export async function inspectPayment(tracker: string): Promise<PaymentInspection> {
+  const keys = paymentKeys();
+  try {
+    const result = await processorExchange(keys, `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`);
+    const report = (result.json ?? {}) as ReporterBody;
+    const inspected = inspectPaymentReport(report, tracker);
+    return {
+      payment: inspected.payment,
+      amount: inspected.amount,
+      requestFailed: false,
+      httpStatus: result.httpStatus,
+      failure: result.json == null ? "unreadable" : null,
+    };
+  } catch (error) {
+    if (error instanceof PaymentConfigError) throw error;
+    if (error instanceof PaymentRequestError) {
+      return {
+        payment: { status: "unavailable", verified: false, tracker, amountPkr: BOOKING_PKR },
+        amount: null,
+        requestFailed: true,
+        httpStatus: error.httpStatus,
+        failure: error.failure,
+      };
+    }
+    throw error;
+  }
+}
+
+export type PaymentVerifyLog = {
+  event: "payment_verify";
+  tracker: string;
+  signaturePresent: boolean;
+  signatureValid: boolean;
+  safepayRequestFailed: boolean;
+  safepayHttpStatus: number | null;
+  safepayFailure: PaymentRequestFailure | "unreadable" | "config" | null;
+  state: string | null;
+  amount: number | null;
+  paymentVerified: boolean | null;
+  verified: boolean;
+};
+
+/** Diagnostic fields only. Never include secrets, signatures, card data, or personal details. */
+export function paymentVerifyLog(input: Omit<PaymentVerifyLog, "event">): PaymentVerifyLog {
+  return {
+    event: "payment_verify",
+    tracker: input.tracker,
+    signaturePresent: input.signaturePresent,
+    signatureValid: input.signatureValid,
+    safepayRequestFailed: input.safepayRequestFailed,
+    safepayHttpStatus: input.safepayHttpStatus,
+    safepayFailure: input.safepayFailure,
+    state: input.state,
+    amount: input.amount,
+    paymentVerified: input.paymentVerified,
+    verified: input.verified,
+  };
+}
+
+export function writePaymentVerifyLog(input: Omit<PaymentVerifyLog, "event">) {
+  console.info(JSON.stringify(paymentVerifyLog(input)));
 }
 
 export function signaturesMatch(expectedHex: string, provided: string) {
