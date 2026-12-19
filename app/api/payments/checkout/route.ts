@@ -10,7 +10,8 @@ import {
   startCheckout,
   type CheckoutStep,
 } from "@/app/api/payments/_lib";
-import { confirmPaidTracker, findOwnBooking, replacePendingTracker, savePendingBooking, type OwnBooking } from "@/lib/app-actions";
+import { findOwnBooking, replacePendingTracker, savePendingBooking, type OwnBooking } from "@/lib/app-actions";
+import { confirmPaidTracker } from "@/lib/booking-confirm.server";
 import { site } from "@/lib/site";
 
 type CheckoutBody = {

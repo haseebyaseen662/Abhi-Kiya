@@ -52,20 +52,30 @@ type InitBody = {
   data?: { token?: string };
 };
 
-type QuoteAmount = { currency?: string; amount?: number };
+type QuoteAmount = { currency?: string; amount?: number | string };
+
+type PurchaseTotals = {
+  quote_amount?: QuoteAmount;
+  base_amount?: QuoteAmount;
+};
 
 type ReporterBody = {
   data?: {
     state?: string;
-    purchase_totals?: { quote_amount?: QuoteAmount };
+    status?: string;
+    amount?: number | string;
+    purchase_totals?: PurchaseTotals;
+    charge?: { amount?: QuoteAmount; capture?: { totals?: QuoteAmount } };
     tracker?: {
       token?: string;
       state?: string;
-      purchase_totals?: { quote_amount?: QuoteAmount };
+      status?: string;
+      purchase_totals?: PurchaseTotals;
     };
   };
-  tracker?: { state?: string; token?: string };
+  tracker?: { state?: string; status?: string; token?: string; purchase_totals?: PurchaseTotals };
   state?: string;
+  status?: string;
 };
 
 const PAYMENT_FETCH_MS = 8000;
@@ -165,6 +175,15 @@ export function resumeCheckout(input: { tracker: string; orderId: string; guideI
   return { checkoutUrl, tracker: input.tracker, orderId: input.orderId };
 }
 
+function asAmount(value: number | string | undefined) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
+
 function amountIsBooking(amount: number | undefined) {
   return amount === BOOKING_MINOR || amount === BOOKING_PKR;
 }
@@ -232,17 +251,47 @@ export function bookingCompleteUrl(origin: string, tracker: string) {
   return url.toString();
 }
 
+function firstText(...values: Array<string | undefined>) {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "unknown";
+}
+
 function reporterAmount(report: ReporterBody) {
-  return report.data?.purchase_totals?.quote_amount?.amount ?? report.data?.tracker?.purchase_totals?.quote_amount?.amount;
+  return asAmount(
+    report.data?.purchase_totals?.quote_amount?.amount ??
+      report.data?.tracker?.purchase_totals?.quote_amount?.amount ??
+      report.tracker?.purchase_totals?.quote_amount?.amount ??
+      report.data?.purchase_totals?.base_amount?.amount ??
+      report.data?.tracker?.purchase_totals?.base_amount?.amount ??
+      report.data?.charge?.capture?.totals?.amount ??
+      report.data?.charge?.amount?.amount ??
+      report.data?.amount,
+  );
+}
+
+/** Read the settled state and Rs 50 amount from the known reporter response shapes. */
+export function parsePaymentReport(report: ReporterBody, tracker: string) {
+  const state = firstText(
+    report.data?.state,
+    report.data?.tracker?.state,
+    report.tracker?.state,
+    report.state,
+    report.data?.status,
+    report.data?.tracker?.status,
+    report.tracker?.status,
+    report.status,
+  );
+  const amount = reporterAmount(report);
+  const paid = paymentLooksSettled(state) && (amount === undefined || amountIsBooking(amount));
+  return { status: state, verified: paid, tracker, amountPkr: BOOKING_PKR };
 }
 
 export async function readPayment(tracker: string) {
   const keys = paymentKeys();
   const report = (await processorFetch(keys, `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`)) as ReporterBody;
-  const state = report.data?.state ?? report.data?.tracker?.state ?? report.tracker?.state ?? report.state ?? "unknown";
-  const amount = reporterAmount(report);
-  const paid = paymentLooksSettled(state) && (amount === undefined || amountIsBooking(amount));
-  return { status: state, verified: paid, tracker, amountPkr: BOOKING_PKR };
+  return parsePaymentReport(report ?? {}, tracker);
 }
 
 export function signaturesMatch(expectedHex: string, provided: string) {

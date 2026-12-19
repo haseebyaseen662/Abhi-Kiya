@@ -1,5 +1,17 @@
 import { PaymentConfigError, BOOKING_PKR, readPayment, trackerSignatureIsValid } from "@/app/api/payments/_lib";
-import { confirmPaidTracker } from "@/lib/app-actions";
+import { confirmPaidTracker, readConfirmedBooking } from "@/lib/booking-confirm.server";
+
+async function confirmedPayload(tracker: string, status: string) {
+  await confirmPaidTracker(tracker);
+  const booking = await readConfirmedBooking(tracker);
+  return {
+    verified: true,
+    status,
+    tracker,
+    amountPkr: BOOKING_PKR,
+    booking,
+  };
+}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -14,24 +26,22 @@ export async function GET(request: Request) {
     try {
       const payment = await readPayment(tracker);
       const verified = signatureOk || payment.verified;
-      if (verified) await confirmPaidTracker(tracker);
+      if (verified) return Response.json(await confirmedPayload(tracker, payment.status));
       return Response.json({
         ...payment,
-        verified,
+        verified: false,
         status: payment.status,
+        booking: null,
       });
     } catch (error) {
       if (error instanceof PaymentConfigError) throw error;
-      if (signatureOk) {
-        await confirmPaidTracker(tracker);
-        return Response.json({ verified: true, status: "signed", tracker, amountPkr: BOOKING_PKR });
-      }
-      return Response.json({ verified: false, status: "unavailable", tracker, amountPkr: BOOKING_PKR });
+      if (signatureOk) return Response.json(await confirmedPayload(tracker, "signed"));
+      return Response.json({ verified: false, status: "unavailable", tracker, amountPkr: BOOKING_PKR, booking: null });
     }
   } catch (error) {
     if (error instanceof PaymentConfigError) {
       return Response.json({ error: error.message }, { status: 503 });
     }
-    return Response.json({ verified: false, status: "unavailable", tracker, amountPkr: BOOKING_PKR });
+    return Response.json({ verified: false, status: "unavailable", tracker, amountPkr: BOOKING_PKR, booking: null });
   }
 }

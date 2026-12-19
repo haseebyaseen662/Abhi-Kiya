@@ -1,5 +1,5 @@
 import { PaymentConfigError, webhookSignatureIsValid } from "@/app/api/payments/_lib";
-import { confirmPaidTracker } from "@/lib/app-actions";
+import { confirmPaidTracker } from "@/lib/booking-confirm.server";
 
 type PaymentEvent = {
   type?: string;

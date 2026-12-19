@@ -88,24 +88,6 @@ export async function replacePendingTracker(bookingId: string, tracker: string):
   return { ok: true, id: data[0].id };
 }
 
-export async function findPaidBooking(tracker: string) {
-  const { loadAppSnapshot } = await import("@/lib/app-data.server");
-  const snapshot = await loadAppSnapshot();
-  const booking = snapshot.bookings.find((item) => item.tracker === tracker && item.paymentState === "paid");
-  if (!booking) return null;
-  return {
-    summary: `${booking.branch} · ${booking.serviceName}. The checklist from ${booking.guideName} is unlocked.`,
-    checklist: booking.checklist.map((item) => item.label),
-  };
-}
-
-export async function confirmPaidTracker(tracker: string) {
-  const admin = createAdminClient();
-  if (!admin || tracker.trim().length < 4) return;
-  await admin.rpc("confirm_booking_payment", { tracker: tracker.trim() });
-  revalidatePath("/app");
-}
-
 export async function reportChecklistIssue(bookingId: string, details: string): Promise<ActionResult> {
   const text = details.trim();
   if (text.length < 10 || text.length > 2000) {
