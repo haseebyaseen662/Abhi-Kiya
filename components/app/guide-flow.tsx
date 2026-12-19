@@ -11,17 +11,20 @@ import type { Earnings, OwnVisit } from "@/lib/app-types";
 import type { CatalogCenter } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/client";
 import { visitedLabel } from "@/lib/time";
+import { cn } from "@/lib/utils";
 
 export function GuideHome({
   account,
   centers,
   visits,
   earnings,
+  wide = false,
 }: {
   account: AccountProfile;
   centers: CatalogCenter[];
   visits: OwnVisit[];
   earnings: Earnings;
+  wide?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -87,9 +90,11 @@ export function GuideHome({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-[1.7rem] font-semibold tracking-tight">Guide home</h2>
+    <div className={cn("flex flex-col gap-4", wide && "gap-6")}>
+      <h2 className={cn("font-semibold tracking-tight", wide ? "text-4xl" : "text-[1.7rem]")}>Guide home</h2>
       <p className="text-sm text-muted-foreground">{account.centerLabel ?? "Choose a service center when you log a visit."}</p>
+      <div className={cn(wide ? "grid items-start gap-6 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]" : "flex flex-col gap-4")}>
+      <div className="flex flex-col gap-4">
       <div className="rounded-2xl bg-foreground p-4 text-background">
         <p className="text-sm text-background/70">Available to withdraw</p>
         <p className="text-3xl font-extrabold">Rs {earnings.availablePkr}</p>
@@ -151,6 +156,8 @@ export function GuideHome({
           </Button>
         </form>
       ) : null}
+      </div>
+      <div className="flex flex-col gap-4">
       <section className="flex flex-col gap-3">
         <h3 className="text-base font-semibold">My visits</h3>
         {visits.length === 0 ? <p className="text-sm text-muted-foreground">No visits yet.</p> : null}
@@ -187,6 +194,8 @@ export function GuideHome({
           Request withdrawal
         </Button>
       </section>
+      </div>
+      </div>
       {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
     </div>
   );

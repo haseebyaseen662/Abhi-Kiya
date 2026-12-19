@@ -30,12 +30,14 @@ export function SeekerHome({
   centers,
   visits,
   onOpen,
+  wide = false,
 }: {
   heading: "h1" | "p";
   chips: OfficeChip[];
   centers: CatalogCenter[];
   visits: PublicVisit[];
   onOpen: (visit: PublicVisit) => void;
+  wide?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [office, setOffice] = useState<string | null>(null);
@@ -61,8 +63,8 @@ export function SeekerHome({
   }
 
   return (
-    <>
-      <Heading className="text-[1.7rem] font-semibold tracking-tight">Walk in ready.</Heading>
+    <div className={cn(wide && "flex flex-col gap-6")}>
+      <Heading className={cn("font-semibold tracking-tight", wide ? "text-4xl" : "text-[1.7rem]")}>Walk in ready.</Heading>
       <label className="sr-only" htmlFor="app-search">
         Search service centers and guides
       </label>
@@ -82,7 +84,7 @@ export function SeekerHome({
 
       <section className="flex flex-col gap-3" data-catalog-source="database">
         <h2 className="text-base font-semibold">Service Centers</h2>
-        <div className="grid grid-cols-4 gap-2">
+        <div className={cn("grid gap-2", wide ? "grid-cols-4 gap-3 xl:grid-cols-5" : "grid-cols-4")}>
           {chips.map((chip) => {
             const pressed = office === chip.office;
             const Icon = officeIcons[chip.office] ?? Building2;
@@ -94,6 +96,7 @@ export function SeekerHome({
                 onClick={() => chooseOffice(chip.office)}
                 className={cn(
                   "flex flex-col items-center gap-2 rounded-2xl bg-card px-1 py-3 ring-1 ring-foreground/10",
+                  wide && "px-3 py-5",
                   pressed && "ring-2 ring-primary",
                 )}
               >
@@ -149,13 +152,16 @@ export function SeekerHome({
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-semibold">Recent guides</h2>
         {filteredVisits.length > 0 ? (
-          <ul className="flex flex-col gap-3">
+          <ul className={cn(wide ? "grid grid-cols-1 gap-3 xl:grid-cols-2" : "flex flex-col gap-3")}>
             {filteredVisits.map((visit) => (
               <li key={visit.id}>
                 <button
                   type="button"
                   onClick={() => onOpen(visit)}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-card p-3 text-left ring-1 ring-foreground/10"
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-2xl bg-card p-3 text-left ring-1 ring-foreground/10",
+                    wide && "p-4",
+                  )}
                 >
                   <Avatar size="lg">
                     <AvatarFallback>{initials(visit.guideName)}</AvatarFallback>
@@ -184,8 +190,7 @@ export function SeekerHome({
           </p>
         )}
       </section>
-
-    </>
+    </div>
   );
 }
 
@@ -195,12 +200,14 @@ export function GuideSheet({
   pending,
   account,
   onClose,
+  wide = false,
 }: {
   visit: PublicVisit;
   paid: boolean;
   pending: boolean;
   account: AccountProfile | null;
   onClose: () => void;
+  wide?: boolean;
 }) {
   const router = useRouter();
   const [paying, setPaying] = useState(false);
@@ -248,11 +255,21 @@ export function GuideSheet({
   }
 
   return (
-    <div className="absolute inset-0 z-40">
+    <div className={cn("z-40", wide ? "fixed inset-0 grid place-items-center p-6" : "absolute inset-0")}>
       <button type="button" className="absolute inset-0 bg-foreground/40" aria-label="Close details" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-labelledby="guide-title" className="absolute inset-x-0 bottom-0 z-10 flex max-h-[86%] flex-col overflow-hidden rounded-t-3xl bg-background">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guide-title"
+        className={cn(
+          "z-10 flex flex-col overflow-hidden bg-background",
+          wide
+            ? "relative max-h-[min(40rem,86vh)] w-full max-w-lg rounded-3xl shadow-[0_24px_60px_-28px_rgba(20,21,24,0.55)]"
+            : "absolute inset-x-0 bottom-0 max-h-[86%] rounded-t-3xl",
+        )}
+      >
         <div className="phone-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-3 pb-4">
-          <div className="mx-auto h-1.5 w-12 rounded-full bg-border" />
+          {wide ? null : <div className="mx-auto h-1.5 w-12 rounded-full bg-border" />}
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 id="guide-title" className="text-lg font-bold">{visit.guideName}</h2>
@@ -288,7 +305,7 @@ export function GuideSheet({
   );
 }
 
-export function BookingPanel({ bookings }: { bookings: BookingRecord[] }) {
+export function BookingPanel({ bookings, wide = false }: { bookings: BookingRecord[]; wide?: boolean }) {
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(bookings.find((booking) => booking.paymentState === "paid")?.id ?? null);
   const [checks, setChecks] = useState<Record<string, boolean>>({});
@@ -319,9 +336,8 @@ export function BookingPanel({ bookings }: { bookings: BookingRecord[] }) {
     if (result.ok) router.refresh();
   }
 
-  return (
-    <div className="flex flex-col gap-3">
-      <h2 className="text-[1.7rem] font-semibold tracking-tight">Bookings</h2>
+  const list = (
+    <>
       {bookings.length === 0 ? (
         <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">No bookings yet. Unlock a checklist for Rs 50.</p>
       ) : (
@@ -331,7 +347,10 @@ export function BookingPanel({ bookings }: { bookings: BookingRecord[] }) {
               <button
                 type="button"
                 onClick={() => setOpenId(booking.id)}
-                className="flex w-full flex-col gap-1 rounded-2xl bg-card p-4 text-left ring-1 ring-foreground/10"
+                className={cn(
+                  "flex w-full flex-col gap-1 rounded-2xl bg-card p-4 text-left ring-1 ring-foreground/10",
+                  wide && openId === booking.id && "ring-2 ring-primary",
+                )}
               >
                 <Badge variant="secondary" className="w-fit">
                   {booking.paymentState === "paid" ? "Checklist ready" : "Payment pending"}
@@ -347,73 +366,99 @@ export function BookingPanel({ bookings }: { bookings: BookingRecord[] }) {
           ))}
         </ul>
       )}
-      {open && open.paymentState === "paid" ? (
-        <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-          <h3 className="font-semibold">
-            {open.branch} · {open.serviceName}
-          </h3>
-          {open.tip ? <p className="text-sm leading-6 text-muted-foreground">{open.tip}</p> : null}
-          <ul className="flex flex-col gap-2">
-            {open.checklist.map((item) => (
-              <li key={item.id}>
-                <label className="flex items-start gap-3 text-sm leading-6">
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-4 accent-primary"
-                    checked={Boolean(checks[item.id])}
-                    onChange={(event) => setChecks((current) => ({ ...current, [item.id]: event.target.checked }))}
-                  />
-                  {item.label}
-                </label>
-              </li>
-            ))}
-          </ul>
-          {open.claim ? (
-            <p className="text-sm text-muted-foreground">Checklist report: {open.claim.status}. Rs {open.claim.refundPkr} protection.</p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium" htmlFor="issue">
-                Report a checklist issue
+    </>
+  );
+
+  const detail =
+    open && open.paymentState === "paid" ? (
+      <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+        <h3 className="font-semibold">
+          {open.branch} · {open.serviceName}
+        </h3>
+        {open.tip ? <p className="text-sm leading-6 text-muted-foreground">{open.tip}</p> : null}
+        <ul className="flex flex-col gap-2">
+          {open.checklist.map((item) => (
+            <li key={item.id}>
+              <label className="flex items-start gap-3 text-sm leading-6">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 accent-primary"
+                  checked={Boolean(checks[item.id])}
+                  onChange={(event) => setChecks((current) => ({ ...current, [item.id]: event.target.checked }))}
+                />
+                {item.label}
               </label>
-              <textarea
-                id="issue"
-                value={details}
-                onChange={(event) => setDetails(event.target.value)}
-                className="min-h-24 rounded-xl border border-input bg-transparent px-3 py-2 text-base"
-                placeholder="What did the counter ask for that was not on the list?"
-              />
-              <Button type="button" variant="outline" onClick={report} disabled={pending}>
-                Submit Rs 25 report
-              </Button>
+            </li>
+          ))}
+        </ul>
+        {open.claim ? (
+          <p className="text-sm text-muted-foreground">Checklist report: {open.claim.status}. Rs {open.claim.refundPkr} protection.</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium" htmlFor="issue">
+              Report a checklist issue
+            </label>
+            <textarea
+              id="issue"
+              value={details}
+              onChange={(event) => setDetails(event.target.value)}
+              className="min-h-24 rounded-xl border border-input bg-transparent px-3 py-2 text-base"
+              placeholder="What did the counter ask for that was not on the list?"
+            />
+            <Button type="button" variant="outline" onClick={report} disabled={pending}>
+              Submit Rs 25 report
+            </Button>
+          </div>
+        )}
+        {open.rating ? (
+          <p className="text-sm">You rated this guide {open.rating.score} out of 5.</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-medium">Rate the guide</p>
+            <div className="flex gap-2">
+              {[1, 2, 3, 4, 5].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={`${value} star`}
+                  onClick={() => setScore(value)}
+                  className={cn("grid size-10 place-items-center rounded-full", score === value ? "bg-primary text-primary-foreground" : "bg-secondary")}
+                >
+                  {value}
+                </button>
+              ))}
             </div>
-          )}
-          {open.rating ? (
-            <p className="text-sm">You rated this guide {open.rating.score} out of 5.</p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-medium">Rate the guide</p>
-              <div className="flex gap-2">
-                {[1, 2, 3, 4, 5].map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-label={`${value} star`}
-                    onClick={() => setScore(value)}
-                    className={cn("grid size-10 place-items-center rounded-full", score === value ? "bg-primary text-primary-foreground" : "bg-secondary")}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </div>
-              <Input value={review} onChange={(event) => setReview(event.target.value)} placeholder="Optional note" className="h-11 bg-background text-base" />
-              <Button type="button" variant="ink" onClick={rate} disabled={pending}>
-                Save rating
-              </Button>
-            </div>
-          )}
-          {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+            <Input value={review} onChange={(event) => setReview(event.target.value)} placeholder="Optional note" className="h-11 bg-background text-base" />
+            <Button type="button" variant="ink" onClick={rate} disabled={pending}>
+              Save rating
+            </Button>
+          </div>
+        )}
+        {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+      </div>
+    ) : open ? (
+      <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">This booking is still waiting for payment. The checklist stays locked until Rs 50 is confirmed.</p>
+    ) : bookings.length > 0 ? (
+      <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">Select a booking to open its checklist.</p>
+    ) : null;
+
+  if (wide) {
+    return (
+      <div className="flex h-full min-h-0 flex-col gap-4">
+        <h2 className="text-4xl font-semibold tracking-tight">Bookings</h2>
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] gap-6">
+          <div className="min-h-0 overflow-y-auto p-1">{list}</div>
+          <div className="min-h-0 overflow-y-auto p-1">{detail}</div>
         </div>
-      ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="text-[1.7rem] font-semibold tracking-tight">Bookings</h2>
+      {list}
+      {open && open.paymentState === "paid" ? detail : null}
     </div>
   );
 }

@@ -9,21 +9,23 @@ import type { BookingRecord, ChatMessage } from "@/lib/app-types";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
-export function Inbox({ accountId, bookings }: { accountId: string; bookings: BookingRecord[] }) {
+export function Inbox({ accountId, bookings, wide = false }: { accountId: string; bookings: BookingRecord[]; wide?: boolean }) {
   const threads = bookings.filter((booking) => booking.paymentState === "paid");
   const [openId, setOpenId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const open = threads.find((booking) => booking.id === openId) ?? null;
+  const firstThreadId = threads[0]?.id ?? null;
+  const activeId = openId ?? (wide ? firstThreadId : null);
+  const open = threads.find((booking) => booking.id === activeId) ?? null;
 
   useEffect(() => {
-    if (!openId) return;
+    if (!activeId) return;
     let active = true;
     const supabase = createClient();
-    if (!supabase || !openId) return;
+    if (!supabase || !activeId) return;
     const client = supabase;
-    const bookingId = openId;
+    const bookingId = activeId;
 
     async function load() {
       const { data } = await client
@@ -65,7 +67,7 @@ export function Inbox({ accountId, bookings }: { accountId: string; bookings: Bo
       window.clearInterval(timer);
       if (channel) void client.removeChannel(channel);
     };
-  }, [openId]);
+  }, [activeId]);
 
   async function send() {
     if (!open) return;
@@ -96,36 +98,42 @@ export function Inbox({ accountId, bookings }: { accountId: string; bookings: Bo
     }
   }
 
-  if (!open) {
-    return (
-      <div className="flex flex-col gap-3">
-        <h2 className="text-[1.7rem] font-semibold tracking-tight">Messages</h2>
-        {threads.length === 0 ? (
-          <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">Chat opens after a Rs 50 booking is paid.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {threads.map((booking) => (
-              <li key={booking.id}>
-                <button type="button" onClick={() => setOpenId(booking.id)} className="w-full rounded-2xl bg-card p-4 text-left ring-1 ring-foreground/10">
-                  <span className="block font-semibold">{booking.guideName}</span>
-                  <span className="text-sm text-muted-foreground">{booking.branch} · {booking.serviceName}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    );
-  }
+  const threadList = (
+    <>
+      {threads.length === 0 ? (
+        <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">Chat opens after a Rs 50 booking is paid.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {threads.map((booking) => (
+            <li key={booking.id}>
+              <button
+                type="button"
+                onClick={() => setOpenId(booking.id)}
+                className={cn(
+                  "w-full rounded-2xl bg-card p-4 text-left ring-1 ring-foreground/10",
+                  wide && activeId === booking.id && "ring-2 ring-primary",
+                )}
+              >
+                <span className="block font-semibold">{booking.guideName}</span>
+                <span className="text-sm text-muted-foreground">{booking.branch} · {booking.serviceName}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
 
-  return (
-    <div className="flex flex-col gap-3">
-      <button type="button" onClick={() => setOpenId(null)} className="text-left text-sm font-medium">
-        ← Messages
-      </button>
+  const conversation = open ? (
+    <div className={cn("flex flex-col gap-3", wide && "h-full min-h-0")}>
+      {wide ? null : (
+        <button type="button" onClick={() => setOpenId(null)} className="text-left text-sm font-medium">
+          ← Messages
+        </button>
+      )}
       <h2 className="text-xl font-semibold">{open.guideName}</h2>
       <p className="text-sm text-muted-foreground">{open.branch} · {open.serviceName}</p>
-      <ul className="flex flex-col gap-2">
+      <ul className={cn("flex flex-col gap-2", wide && "min-h-0 flex-1 overflow-y-auto pr-1")}>
         {messages.map((message) => (
           <li
             key={message.id}
@@ -152,5 +160,34 @@ export function Inbox({ accountId, bookings }: { accountId: string; bookings: Bo
       </form>
       {error ? <p className="text-sm text-muted-foreground">{error}</p> : null}
     </div>
+  ) : (
+    <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">Select a conversation to read messages.</p>
   );
+
+  if (wide) {
+    return (
+      <div className="flex h-full min-h-0 flex-col gap-4">
+        <h2 className="text-4xl font-semibold tracking-tight">Messages</h2>
+        {threads.length === 0 ? (
+          threadList
+        ) : (
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] gap-6">
+            <div className="min-h-0 overflow-y-auto p-1">{threadList}</div>
+            <div className="flex min-h-0 flex-col rounded-2xl bg-card p-5 ring-1 ring-foreground/10">{conversation}</div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (!open) {
+    return (
+      <div className="flex flex-col gap-3">
+        <h2 className="text-[1.7rem] font-semibold tracking-tight">Messages</h2>
+        {threadList}
+      </div>
+    );
+  }
+
+  return conversation;
 }
