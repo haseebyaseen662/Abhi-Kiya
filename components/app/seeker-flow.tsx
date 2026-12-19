@@ -228,6 +228,7 @@ export function GuideSheet({
           centerName: `${visit.office} ${visit.branch}`,
           serviceName: visit.serviceName,
         }),
+        signal: AbortSignal.timeout(20000),
       });
       const payload = (await response.json()) as { checkoutUrl?: string; resumeUrl?: string; error?: string };
       if (payload.resumeUrl) {
@@ -241,7 +242,7 @@ export function GuideSheet({
       }
       window.location.assign(payload.checkoutUrl);
     } catch {
-      setPayError("Payment could not be started. Please try again.");
+      setPayError("Payment checkout could not be opened. Please try again.");
       setPaying(false);
     }
   }
@@ -272,7 +273,11 @@ export function GuideSheet({
         <div className="flex shrink-0 flex-col gap-3 bg-foreground p-4 text-background">
           <p className="text-3xl font-extrabold tracking-tight">Rs 50</p>
           <p className="text-sm leading-5 text-background/75">Rs 40 to the guide · Rs 10 platform · Rs 25 refund protection</p>
-          {payError ? <p className="text-sm text-secondary">{payError}</p> : null}
+          {payError ? (
+            <p className="text-sm text-secondary" role="alert">
+              {payError}
+            </p>
+          ) : null}
           <Button type="button" variant="secondary" size="xl" onClick={pay} disabled={paying || paid}>
             {paid ? "Checklist unlocked" : paying ? (pending ? "Checking your payment…" : "Starting secure checkout…") : account ? "Unlock for Rs 50" : "Log in to unlock"}
             <ArrowRight data-icon="inline-end" />
