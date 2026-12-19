@@ -1,4 +1,10 @@
-import { PaymentConfigError, BOOKING_PKR, readPayment, trackerSignatureIsValid } from "@/app/api/payments/_lib";
+import {
+  BOOKING_PKR,
+  PaymentConfigError,
+  inspectPayment,
+  trackerSignatureIsValid,
+  writePaymentVerifyLog,
+} from "@/app/api/payments/_lib";
 import { confirmPaidTracker, readConfirmedBooking } from "@/lib/booking-confirm.server";
 
 async function confirmedPayload(tracker: string, status: string) {
@@ -13,6 +19,10 @@ async function confirmedPayload(tracker: string, status: string) {
   };
 }
 
+function unavailablePayload(tracker: string) {
+  return { verified: false, status: "unavailable", tracker, amountPkr: BOOKING_PKR, booking: null };
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const tracker = url.searchParams.get("tracker")?.trim() ?? "";
@@ -21,11 +31,45 @@ export async function GET(request: Request) {
     return Response.json({ error: "A payment reference is required." }, { status: 400 });
   }
 
+  const signaturePresent = Boolean(signature);
+  let signatureValid = false;
+
   try {
-    const signatureOk = signature ? trackerSignatureIsValid(tracker, signature) : false;
+    signatureValid = signaturePresent ? trackerSignatureIsValid(tracker, signature) : false;
     try {
-      const payment = await readPayment(tracker);
-      const verified = signatureOk || payment.verified;
+      const inspection = await inspectPayment(tracker);
+      if (inspection.requestFailed) {
+        const verified = signatureValid;
+        writePaymentVerifyLog({
+          tracker,
+          signaturePresent,
+          signatureValid,
+          safepayRequestFailed: true,
+          safepayHttpStatus: inspection.httpStatus,
+          safepayFailure: inspection.failure,
+          state: inspection.payment.status,
+          amount: inspection.amount,
+          paymentVerified: false,
+          verified,
+        });
+        if (signatureValid) return Response.json(await confirmedPayload(tracker, "signed"));
+        return Response.json(unavailablePayload(tracker));
+      }
+
+      const payment = inspection.payment;
+      const verified = signatureValid || payment.verified;
+      writePaymentVerifyLog({
+        tracker,
+        signaturePresent,
+        signatureValid,
+        safepayRequestFailed: false,
+        safepayHttpStatus: inspection.httpStatus,
+        safepayFailure: inspection.failure,
+        state: payment.status,
+        amount: inspection.amount,
+        paymentVerified: payment.verified,
+        verified,
+      });
       if (verified) return Response.json(await confirmedPayload(tracker, payment.status));
       return Response.json({
         ...payment,
@@ -35,13 +79,37 @@ export async function GET(request: Request) {
       });
     } catch (error) {
       if (error instanceof PaymentConfigError) throw error;
-      if (signatureOk) return Response.json(await confirmedPayload(tracker, "signed"));
-      return Response.json({ verified: false, status: "unavailable", tracker, amountPkr: BOOKING_PKR, booking: null });
+      writePaymentVerifyLog({
+        tracker,
+        signaturePresent,
+        signatureValid,
+        safepayRequestFailed: true,
+        safepayHttpStatus: null,
+        safepayFailure: "network",
+        state: "unavailable",
+        amount: null,
+        paymentVerified: false,
+        verified: signatureValid,
+      });
+      if (signatureValid) return Response.json(await confirmedPayload(tracker, "signed"));
+      return Response.json(unavailablePayload(tracker));
     }
   } catch (error) {
     if (error instanceof PaymentConfigError) {
+      writePaymentVerifyLog({
+        tracker,
+        signaturePresent,
+        signatureValid,
+        safepayRequestFailed: true,
+        safepayHttpStatus: null,
+        safepayFailure: "config",
+        state: null,
+        amount: null,
+        paymentVerified: null,
+        verified: false,
+      });
       return Response.json({ error: error.message }, { status: 503 });
     }
-    return Response.json({ verified: false, status: "unavailable", tracker, amountPkr: BOOKING_PKR, booking: null });
+    return Response.json(unavailablePayload(tracker));
   }
 }
