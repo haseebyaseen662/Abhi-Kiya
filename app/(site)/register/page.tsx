@@ -4,8 +4,6 @@ import { Suspense } from "react";
 
 import { RegisterForm } from "@/components/site/register-form";
 import { getAccount } from "@/lib/account.server";
-import { centerChoices } from "@/lib/catalog";
-import { fetchCatalog } from "@/lib/catalog.server";
 
 export const metadata: Metadata = {
   title: "Register",
@@ -21,8 +19,8 @@ export default function RegisterPage() {
 }
 
 async function RegisterScreen() {
-  const [account, catalog] = await Promise.all([getAccount(), fetchCatalog()]);
+  const account = await getAccount();
   if (account) redirect("/app");
 
-  return <RegisterForm centers={centerChoices(catalog.centers)} />;
+  return <RegisterForm />;
 }

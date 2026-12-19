@@ -9,12 +9,10 @@ export type RegistrationInput = {
   phone: string | null;
   password: string;
   city: string;
-  center: string;
 };
 
 export function validateRegistration(
   formData: FormData,
-  centers: string[],
 ): { ok: true; value: RegistrationInput } | { ok: false; error: string } {
   const roleValue = String(formData.get("role") ?? "");
   const role: AccountRole | null = roleValue === "guide" || roleValue === "seeker" ? roleValue : null;
@@ -29,7 +27,6 @@ export function validateRegistration(
   const city = String(formData.get("city") ?? "")
     .trim()
     .replace(/\s+/g, " ");
-  const center = String(formData.get("center") ?? "").trim();
 
   if (!role || name.length < 2 || name.length > 80 || !emailPattern.test(email) || password.length < 8 || password.length > 72) {
     return { ok: false, error: "Check your name, email, and a password of at least 8 characters." };
@@ -40,8 +37,8 @@ export function validateRegistration(
     return { ok: false, error: "Enter a phone number with at least 10 digits, or leave it blank." };
   }
 
-  if (role === "guide" && (city.length < 2 || city.length > 80 || !centers.includes(center))) {
-    return { ok: false, error: "Choose the service center you visited and enter your city." };
+  if (role === "guide" && (city.length < 2 || city.length > 80)) {
+    return { ok: false, error: "Enter your city." };
   }
 
   return {
@@ -53,7 +50,6 @@ export function validateRegistration(
       phone: phoneRaw || null,
       password,
       city: role === "guide" ? city : "Lahore",
-      center,
     },
   };
 }

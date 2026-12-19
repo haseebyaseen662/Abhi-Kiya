@@ -146,6 +146,44 @@ export async function markNotificationsRead(): Promise<void> {
   revalidatePath("/app");
 }
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function saveGuideCenter(centerId: string): Promise<ActionResult> {
+  const selected = centerId.trim();
+  if (!uuidPattern.test(selected)) return { ok: false, error: "Choose the service center you visited." };
+
+  const { supabase, id } = await userId();
+  if (!supabase || !id) return { ok: false, error: "Log in as a guide to save your service center." };
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role, center_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (profileError || !profile) return { ok: false, error: "The service center could not be saved." };
+  if (profile.role !== "guide") return { ok: false, error: "A guide account is required." };
+  if (profile.center_id) return { ok: true, id: profile.center_id };
+
+  const { data: center, error: centerError } = await supabase
+    .from("service_centers")
+    .select("id")
+    .eq("id", selected)
+    .maybeSingle();
+  if (centerError || !center) return { ok: false, error: "Choose a listed service center." };
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ center_id: center.id })
+    .eq("id", id)
+    .eq("role", "guide")
+    .is("center_id", null)
+    .select("center_id")
+    .maybeSingle();
+  if (error || !data?.center_id) return { ok: false, error: "The service center could not be saved." };
+
+  return { ok: true, id: data.center_id };
+}
+
 export async function publishVisit(input: {
   serviceId: string;
   visitedAt: string;
