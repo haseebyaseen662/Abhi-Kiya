@@ -170,7 +170,6 @@ export function GuideCenterWizard({
             <div className="rounded-2xl bg-secondary px-4 py-4">
               <p className="text-sm font-semibold tracking-[0.14em] text-primary uppercase">Service center visited</p>
               <p className="mt-2 text-xl font-extrabold tracking-tight">{selectedLabel}</p>
-              {selected?.city ? <p className="text-sm text-muted-foreground">{selected.city}</p> : null}
             </div>
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             <div className="flex flex-col gap-2 sm:flex-row">
