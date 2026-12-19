@@ -88,6 +88,25 @@ type ReporterBody = {
   status?: string;
 };
 
+type OrderTransaction = {
+  tracker?: string;
+  amount?: number | string;
+  currency?: string;
+};
+
+/** Tracker created by `/order/v1/init`. Amount is in rupees, not paisa. */
+type OrderBody = {
+  data?: {
+    token?: string;
+    state?: string;
+    amount?: number | string;
+    currency?: string;
+    environment?: string;
+    client?: string;
+    transaction?: OrderTransaction | null;
+  } | null;
+};
+
 const PAYMENT_FETCH_MS = 8000;
 
 function paymentSignal(existing?: AbortSignal | null) {
@@ -129,11 +148,6 @@ async function processorExchange(keys: Keys, path: string, init?: RequestInit) {
     throw new PaymentRequestError(undefined, { failure: "http", httpStatus: response.status });
   }
   return { json, httpStatus: response.status };
-}
-
-async function processorFetch(keys: Keys, path: string, init?: RequestInit) {
-  const result = await processorExchange(keys, path, init);
-  return result.json;
 }
 
 export async function startCheckout(input: {
@@ -316,44 +330,180 @@ export function inspectPaymentReport(report: ReporterBody, tracker: string) {
   return { payment, amount: reporterAmount(report) ?? null };
 }
 
+function currencyIsPkr(currency: string | undefined) {
+  return (currency ?? "").trim().toUpperCase() === "PKR";
+}
+
+/**
+ * Confirm a `/order/v1/init` tracker from `GET /order/v1/{tracker}`.
+ * A settled Rs 50 payment needs the matching token, PKR amount, and a capture
+ * for that same tracker. TRACKER_STARTED and a missing capture stay unpaid.
+ */
+export function parseOrderPayment(
+  report: OrderBody,
+  tracker: string,
+  expected: { apiKey: string; environment: "sandbox" | "production" },
+) {
+  const data = report.data ?? undefined;
+  const status = firstText(data?.state);
+  const amount = asAmount(data?.amount);
+  const transaction = data?.transaction ?? undefined;
+  const tokenMatches = data?.token === tracker;
+  const clientMatches = data?.client === expected.apiKey;
+  const environmentMatches = data?.environment === expected.environment;
+  const captureMatches =
+    transaction?.tracker === tracker &&
+    currencyIsPkr(transaction.currency) &&
+    amountIsBooking(asAmount(transaction.amount));
+  const paid =
+    tokenMatches &&
+    clientMatches &&
+    environmentMatches &&
+    currencyIsPkr(data?.currency) &&
+    paymentLooksSettled(status) &&
+    amount !== undefined &&
+    amountIsBooking(amount) &&
+    captureMatches;
+  return { status, verified: paid, tracker, amountPkr: BOOKING_PKR };
+}
+
+export function inspectOrderPayment(
+  report: OrderBody,
+  tracker: string,
+  expected: { apiKey: string; environment: "sandbox" | "production" },
+) {
+  const payment = parseOrderPayment(report, tracker, expected);
+  return { payment, amount: asAmount(report.data?.amount) ?? null };
+}
+
 export type PaymentInspection = {
   payment: ReturnType<typeof parsePaymentReport>;
   amount: number | null;
   requestFailed: boolean;
   httpStatus: number | null;
   failure: PaymentRequestFailure | "unreadable" | null;
+  reporterRequestFailed: boolean;
+  reporterHttpStatus: number | null;
+  reporterFailure: PaymentRequestFailure | "unreadable" | null;
+  orderLookupUsed: boolean;
+  orderLookupHttpStatus: number | null;
 };
 
-export async function readPayment(tracker: string) {
-  const keys = paymentKeys();
-  const report = (await processorFetch(keys, `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`)) as ReporterBody;
-  return parsePaymentReport(report ?? {}, tracker);
+function unavailableInspection(
+  tracker: string,
+  reporter: { httpStatus: number | null; failure: PaymentRequestFailure | "unreadable" | null },
+  orderLookupHttpStatus: number | null,
+): PaymentInspection {
+  return {
+    payment: { status: "unavailable", verified: false, tracker, amountPkr: BOOKING_PKR },
+    amount: null,
+    requestFailed: true,
+    httpStatus: reporter.httpStatus,
+    failure: reporter.failure,
+    reporterRequestFailed: true,
+    reporterHttpStatus: reporter.httpStatus,
+    reporterFailure: reporter.failure,
+    orderLookupUsed: orderLookupHttpStatus != null,
+    orderLookupHttpStatus,
+  };
 }
 
-/** Read the reporter for confirmation logging. Does not change the parsed payment decision. */
+async function readReporter(keys: Keys, tracker: string) {
+  const result = await processorExchange(keys, `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`);
+  const report = (result.json ?? {}) as ReporterBody;
+  const inspected = inspectPaymentReport(report, tracker);
+  return {
+    payment: inspected.payment,
+    amount: inspected.amount,
+    httpStatus: result.httpStatus,
+    unreadable: result.json == null,
+  };
+}
+
+async function readOrderTracker(keys: Keys, tracker: string) {
+  const result = await processorExchange(keys, `/order/v1/${encodeURIComponent(tracker)}`);
+  const report = (result.json ?? {}) as OrderBody;
+  const inspected = inspectOrderPayment(report, tracker, { apiKey: keys.apiKey, environment: keys.environment });
+  return {
+    payment: inspected.payment,
+    amount: inspected.amount,
+    httpStatus: result.httpStatus,
+    unreadable: result.json == null,
+  };
+}
+
+export async function readPayment(tracker: string) {
+  const inspection = await inspectPayment(tracker);
+  if (inspection.requestFailed) {
+    throw new PaymentRequestError(undefined, {
+      failure: inspection.failure === "unreadable" ? "http" : (inspection.failure ?? "http"),
+      httpStatus: inspection.orderLookupHttpStatus ?? inspection.httpStatus,
+    });
+  }
+  return inspection.payment;
+}
+
+/**
+ * Read payment state for confirmation. The reporter is tried first. Trackers
+ * created by `/order/v1/init` can be confirmed from `GET /order/v1/{tracker}`
+ * when the reporter read fails. A missing signature is still acceptable only
+ * after one of those reads shows a settled Rs 50 payment.
+ */
 export async function inspectPayment(tracker: string): Promise<PaymentInspection> {
   const keys = paymentKeys();
+  let reporterHttpStatus: number | null = null;
+  let reporterFailure: PaymentRequestFailure | "unreadable" | null = null;
+
   try {
-    const result = await processorExchange(keys, `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`);
-    const report = (result.json ?? {}) as ReporterBody;
-    const inspected = inspectPaymentReport(report, tracker);
+    const reporter = await readReporter(keys, tracker);
+    if (!reporter.unreadable) {
+      return {
+        payment: reporter.payment,
+        amount: reporter.amount,
+        requestFailed: false,
+        httpStatus: reporter.httpStatus,
+        failure: null,
+        reporterRequestFailed: false,
+        reporterHttpStatus: reporter.httpStatus,
+        reporterFailure: null,
+        orderLookupUsed: false,
+        orderLookupHttpStatus: null,
+      };
+    }
+    reporterHttpStatus = reporter.httpStatus;
+    reporterFailure = "unreadable";
+  } catch (error) {
+    if (error instanceof PaymentConfigError) throw error;
+    if (!(error instanceof PaymentRequestError)) throw error;
+    reporterHttpStatus = error.httpStatus;
+    reporterFailure = error.failure;
+  }
+
+  try {
+    const order = await readOrderTracker(keys, tracker);
+    if (order.unreadable) {
+      return unavailableInspection(tracker, { httpStatus: reporterHttpStatus, failure: reporterFailure }, order.httpStatus);
+    }
     return {
-      payment: inspected.payment,
-      amount: inspected.amount,
+      payment: order.payment,
+      amount: order.amount,
       requestFailed: false,
-      httpStatus: result.httpStatus,
-      failure: result.json == null ? "unreadable" : null,
+      httpStatus: order.httpStatus,
+      failure: null,
+      reporterRequestFailed: true,
+      reporterHttpStatus,
+      reporterFailure,
+      orderLookupUsed: true,
+      orderLookupHttpStatus: order.httpStatus,
     };
   } catch (error) {
     if (error instanceof PaymentConfigError) throw error;
     if (error instanceof PaymentRequestError) {
-      return {
-        payment: { status: "unavailable", verified: false, tracker, amountPkr: BOOKING_PKR },
-        amount: null,
-        requestFailed: true,
-        httpStatus: error.httpStatus,
-        failure: error.failure,
-      };
+      return unavailableInspection(
+        tracker,
+        { httpStatus: reporterHttpStatus, failure: reporterFailure },
+        error.httpStatus,
+      );
     }
     throw error;
   }
@@ -367,6 +517,8 @@ export type PaymentVerifyLog = {
   safepayRequestFailed: boolean;
   safepayHttpStatus: number | null;
   safepayFailure: PaymentRequestFailure | "unreadable" | "config" | null;
+  orderLookupUsed: boolean;
+  orderLookupHttpStatus: number | null;
   state: string | null;
   amount: number | null;
   paymentVerified: boolean | null;
@@ -383,6 +535,8 @@ export function paymentVerifyLog(input: Omit<PaymentVerifyLog, "event">): Paymen
     safepayRequestFailed: input.safepayRequestFailed,
     safepayHttpStatus: input.safepayHttpStatus,
     safepayFailure: input.safepayFailure,
+    orderLookupUsed: input.orderLookupUsed,
+    orderLookupHttpStatus: input.orderLookupHttpStatus,
     state: input.state,
     amount: input.amount,
     paymentVerified: input.paymentVerified,

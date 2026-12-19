@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { bookingCompleteUrl, buildCheckoutPayUrl, inspectPayment, inspectPaymentReport, nextCheckoutStep, parsePaymentReport, paymentLooksSettled, paymentSessionClosed, paymentVerifyLog } from "./_lib.ts";
+import { bookingCompleteUrl, buildCheckoutPayUrl, inspectPayment, inspectPaymentReport, nextCheckoutStep, parseOrderPayment, parsePaymentReport, paymentLooksSettled, paymentSessionClosed, paymentVerifyLog } from "./_lib.ts";
 import { shouldConvertCheckoutReturn } from "../../../lib/checkout-return.ts";
 
 test("hosted checkout redirects only when webhooks=true and the return URL has no query", () => {
@@ -113,6 +113,8 @@ test("the payment verify log keeps the diagnostic fields and omits secrets", () 
     safepayRequestFailed: false,
     safepayHttpStatus: 200,
     safepayFailure: null,
+    orderLookupUsed: false,
+    orderLookupHttpStatus: null,
     state: "TRACKER_STARTED",
     amount: 5000,
     paymentVerified: false,
@@ -144,11 +146,13 @@ test("a failed reporter read is recorded without treating the payment as settled
   try {
     const inspection = await inspectPayment("track_demo");
     assert.equal(inspection.requestFailed, true);
-    assert.equal(inspection.httpStatus, 401);
-    assert.equal(inspection.failure, "http");
+    assert.equal(inspection.reporterHttpStatus, 401);
+    assert.equal(inspection.reporterFailure, "http");
     assert.equal(inspection.payment.verified, false);
     assert.equal(inspection.payment.status, "unavailable");
     assert.equal(inspection.amount, null);
+    assert.equal(inspection.orderLookupUsed, true);
+    assert.equal(inspection.orderLookupHttpStatus, 401);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousApi === undefined) delete process.env.SAFEPAY_API_KEY;
@@ -172,6 +176,7 @@ test("a successful reporter read keeps the same verified decision as the payment
     const parsed = parsePaymentReport(body, "track_demo");
     assert.equal(inspection.requestFailed, false);
     assert.equal(inspection.httpStatus, 200);
+    assert.equal(inspection.orderLookupUsed, false);
     assert.deepEqual(inspection.payment, parsed);
     assert.equal(inspection.amount, 5000);
     assert.equal(inspection.payment.verified, false);
@@ -181,6 +186,110 @@ test("a successful reporter read keeps the same verified decision as the payment
     else process.env.SAFEPAY_API_KEY = previousApi;
     if (previousSecret === undefined) delete process.env.SAFEPAY_SECRET_KEY;
     else process.env.SAFEPAY_SECRET_KEY = previousSecret;
+  }
+});
+
+const orderExpect = { apiKey: "sec_test", environment: "sandbox" as const };
+
+function settledOrder(overrides: Record<string, unknown> = {}) {
+  return {
+    data: {
+      token: "track_demo",
+      state: "TRACKER_ENDED",
+      amount: 50,
+      currency: "PKR",
+      environment: "sandbox",
+      client: "sec_test",
+      transaction: { tracker: "track_demo", amount: 50, currency: "PKR" },
+      ...overrides,
+    },
+  };
+}
+
+test("an order tracker confirms only a captured Rs 50 payment for that tracker", () => {
+  const paid = parseOrderPayment(settledOrder(), "track_demo", orderExpect);
+  const started = parseOrderPayment(settledOrder({ state: "TRACKER_STARTED", transaction: null }), "track_demo", orderExpect);
+  const wrongAmount = parseOrderPayment(settledOrder({ amount: 100, transaction: { tracker: "track_demo", amount: 100, currency: "PKR" } }), "track_demo", orderExpect);
+  const otherTracker = parseOrderPayment(settledOrder({ token: "track_other" }), "track_demo", orderExpect);
+  const missingCapture = parseOrderPayment(settledOrder({ transaction: null }), "track_demo", orderExpect);
+  const otherClient = parseOrderPayment(settledOrder({ client: "sec_other" }), "track_demo", orderExpect);
+
+  assert.equal(paid.verified, true);
+  assert.equal(started.verified, false);
+  assert.equal(wrongAmount.verified, false);
+  assert.equal(otherTracker.verified, false);
+  assert.equal(missingCapture.verified, false);
+  assert.equal(otherClient.verified, false);
+});
+
+test("a reporter HTTP 500 can still confirm a settled order tracker", async () => {
+  const previousApi = process.env.SAFEPAY_API_KEY;
+  const previousSecret = process.env.SAFEPAY_SECRET_KEY;
+  const previousEnv = process.env.SAFEPAY_ENV;
+  const previousFetch = globalThis.fetch;
+  process.env.SAFEPAY_API_KEY = "sec_test";
+  process.env.SAFEPAY_SECRET_KEY = "secret_test";
+  process.env.SAFEPAY_ENV = "sandbox";
+  globalThis.fetch = (async (input) => {
+    const url = String(input);
+    if (url.includes("/reporter/api/v1/payments/")) return new Response("nope", { status: 500 });
+    if (url.includes("/order/v1/track_demo")) return Response.json(settledOrder());
+    return new Response("missing", { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const inspection = await inspectPayment("track_demo");
+    assert.equal(inspection.requestFailed, false);
+    assert.equal(inspection.reporterRequestFailed, true);
+    assert.equal(inspection.reporterHttpStatus, 500);
+    assert.equal(inspection.orderLookupUsed, true);
+    assert.equal(inspection.orderLookupHttpStatus, 200);
+    assert.equal(inspection.payment.status, "TRACKER_ENDED");
+    assert.equal(inspection.amount, 50);
+    assert.equal(inspection.payment.verified, true);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApi === undefined) delete process.env.SAFEPAY_API_KEY;
+    else process.env.SAFEPAY_API_KEY = previousApi;
+    if (previousSecret === undefined) delete process.env.SAFEPAY_SECRET_KEY;
+    else process.env.SAFEPAY_SECRET_KEY = previousSecret;
+    if (previousEnv === undefined) delete process.env.SAFEPAY_ENV;
+    else process.env.SAFEPAY_ENV = previousEnv;
+  }
+});
+
+test("a reporter HTTP 500 does not confirm an unpaid order tracker", async () => {
+  const previousApi = process.env.SAFEPAY_API_KEY;
+  const previousSecret = process.env.SAFEPAY_SECRET_KEY;
+  const previousEnv = process.env.SAFEPAY_ENV;
+  const previousFetch = globalThis.fetch;
+  process.env.SAFEPAY_API_KEY = "sec_test";
+  process.env.SAFEPAY_SECRET_KEY = "secret_test";
+  process.env.SAFEPAY_ENV = "sandbox";
+  globalThis.fetch = (async (input) => {
+    const url = String(input);
+    if (url.includes("/reporter/api/v1/payments/")) return new Response("nope", { status: 500 });
+    if (url.includes("/order/v1/track_demo")) {
+      return Response.json(settledOrder({ state: "TRACKER_STARTED", transaction: null }));
+    }
+    return new Response("missing", { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const inspection = await inspectPayment("track_demo");
+    assert.equal(inspection.requestFailed, false);
+    assert.equal(inspection.reporterHttpStatus, 500);
+    assert.equal(inspection.orderLookupUsed, true);
+    assert.equal(inspection.payment.status, "TRACKER_STARTED");
+    assert.equal(inspection.payment.verified, false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApi === undefined) delete process.env.SAFEPAY_API_KEY;
+    else process.env.SAFEPAY_API_KEY = previousApi;
+    if (previousSecret === undefined) delete process.env.SAFEPAY_SECRET_KEY;
+    else process.env.SAFEPAY_SECRET_KEY = previousSecret;
+    if (previousEnv === undefined) delete process.env.SAFEPAY_ENV;
+    else process.env.SAFEPAY_ENV = previousEnv;
   }
 });
 
