@@ -52,29 +52,45 @@ type InitBody = {
   data?: { token?: string };
 };
 
+type QuoteAmount = { currency?: string; amount?: number };
+
 type ReporterBody = {
   data?: {
     state?: string;
+    purchase_totals?: { quote_amount?: QuoteAmount };
     tracker?: {
       token?: string;
       state?: string;
-      purchase_totals?: { quote_amount?: { currency?: string; amount?: number } };
+      purchase_totals?: { quote_amount?: QuoteAmount };
     };
   };
   tracker?: { state?: string; token?: string };
   state?: string;
 };
 
+const PAYMENT_FETCH_MS = 8000;
+
+function paymentSignal(existing?: AbortSignal | null) {
+  const timeout = AbortSignal.timeout(PAYMENT_FETCH_MS);
+  return existing ? AbortSignal.any([existing, timeout]) : timeout;
+}
+
 async function processorFetch(keys: Keys, path: string, init?: RequestInit) {
-  const response = await fetch(`${keys.host}${path}`, {
-    ...init,
-    headers: {
-      "content-type": "application/json",
-      "X-SFPY-MERCHANT-SECRET": keys.secretKey,
-      ...(init?.headers ?? {}),
-    },
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${keys.host}${path}`, {
+      ...init,
+      headers: {
+        "content-type": "application/json",
+        "X-SFPY-MERCHANT-SECRET": keys.secretKey,
+        ...(init?.headers ?? {}),
+      },
+      cache: "no-store",
+      signal: paymentSignal(init?.signal),
+    });
+  } catch {
+    throw new PaymentRequestError();
+  }
   const text = await response.text();
   let json: unknown = null;
   if (text) {
@@ -97,17 +113,23 @@ export async function startCheckout(input: {
   origin: string;
 }) {
   const keys = paymentKeys();
-  const response = await fetch(`${keys.host}/order/v1/init`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      client: keys.apiKey,
-      amount: BOOKING_PKR,
-      currency: "PKR",
-      environment: keys.environment,
-    }),
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${keys.host}/order/v1/init`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        client: keys.apiKey,
+        amount: BOOKING_PKR,
+        currency: "PKR",
+        environment: keys.environment,
+      }),
+      cache: "no-store",
+      signal: paymentSignal(),
+    });
+  } catch {
+    throw new PaymentRequestError();
+  }
   const session = (await response.json().catch(() => null)) as InitBody | null;
   const tracker = session?.data?.token;
   if (!response.ok || !tracker) {
@@ -115,6 +137,17 @@ export async function startCheckout(input: {
     throw new PaymentRequestError();
   }
 
+  return resumeCheckout({
+    tracker,
+    orderId: input.orderId,
+    guideId: input.guideId,
+    origin: input.origin,
+  });
+}
+
+/** Reopen hosted checkout for an existing tracker. Does not start a new payment session. */
+export function resumeCheckout(input: { tracker: string; orderId: string; guideId: string; origin: string }) {
+  const keys = paymentKeys();
   const redirectUrl = new URL("/app/booking/complete", input.origin).toString();
   const cancel = new URL("/app/booking/cancelled", input.origin);
   cancel.searchParams.set("order_id", input.orderId);
@@ -123,13 +156,13 @@ export async function startCheckout(input: {
   const checkoutUrl = buildCheckoutPayUrl({
     host: keys.host,
     environment: keys.environment,
-    tracker,
+    tracker: input.tracker,
     orderId: input.orderId,
     redirectUrl,
     cancelUrl: cancel.toString(),
   });
 
-  return { checkoutUrl, tracker, orderId: input.orderId };
+  return { checkoutUrl, tracker: input.tracker, orderId: input.orderId };
 }
 
 function amountIsBooking(amount: number | undefined) {
@@ -142,7 +175,13 @@ export function paymentLooksSettled(status: string) {
   return SETTLED_STATES.has(status.trim().toUpperCase());
 }
 
-export type CheckoutStep = "create" | "replace" | "resume" | "review" | "unavailable" | "blocked";
+export type CheckoutStep = "create" | "replace" | "continue" | "resume" | "review" | "blocked";
+
+const CLOSED_UNPAID_STATES = new Set(["TRACKER_CANCELLED", "TRACKER_EXPIRED", "TRACKER_VOIDED", "TRACKER_REVERSED"]);
+
+export function paymentSessionClosed(status: string) {
+  return CLOSED_UNPAID_STATES.has(status.trim().toUpperCase());
+}
 
 /** What a second attempt should do for a seeker and visit. `earlierPayment` is null when the status could not be read. */
 export function nextCheckoutStep(
@@ -154,10 +193,11 @@ export function nextCheckoutStep(
   if (state === "paid") return booking.tracker ? "resume" : "blocked";
   if (state !== "pending") return "blocked";
   if (!booking.tracker) return "replace";
-  if (!earlierPayment) return "unavailable";
+  if (!earlierPayment) return "continue";
   if (earlierPayment.verified) return "resume";
   if (paymentLooksSettled(earlierPayment.status)) return "review";
-  return "replace";
+  if (paymentSessionClosed(earlierPayment.status)) return "replace";
+  return "continue";
 }
 
 /**
@@ -192,11 +232,15 @@ export function bookingCompleteUrl(origin: string, tracker: string) {
   return url.toString();
 }
 
+function reporterAmount(report: ReporterBody) {
+  return report.data?.purchase_totals?.quote_amount?.amount ?? report.data?.tracker?.purchase_totals?.quote_amount?.amount;
+}
+
 export async function readPayment(tracker: string) {
   const keys = paymentKeys();
   const report = (await processorFetch(keys, `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`)) as ReporterBody;
   const state = report.data?.state ?? report.data?.tracker?.state ?? report.tracker?.state ?? report.state ?? "unknown";
-  const amount = report.data?.tracker?.purchase_totals?.quote_amount?.amount;
+  const amount = reporterAmount(report);
   const paid = paymentLooksSettled(state) && (amount === undefined || amountIsBooking(amount));
   return { status: state, verified: paid, tracker, amountPkr: BOOKING_PKR };
 }

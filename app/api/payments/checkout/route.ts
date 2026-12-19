@@ -6,6 +6,7 @@ import {
   createOrderId,
   nextCheckoutStep,
   readPayment,
+  resumeCheckout,
   startCheckout,
   type CheckoutStep,
 } from "@/app/api/payments/_lib";
@@ -47,14 +48,21 @@ function stepError(step: CheckoutStep, booking: OwnBooking | null): CheckoutOutc
       error: `This payment needs a review before the checklist can be unlocked. Email ${site.email}.`,
     };
   }
-  if (step === "unavailable") {
-    return {
-      type: "error",
-      status: 503,
-      error: "We could not check your earlier payment yet. Please wait a moment and try again.",
-    };
-  }
   return null;
+}
+
+function continueExistingCheckout(input: {
+  tracker: string;
+  visitId: string;
+  origin: string;
+}): CheckoutOutcome {
+  const resumed = resumeCheckout({
+    tracker: input.tracker,
+    orderId: createOrderId(),
+    guideId: input.visitId,
+    origin: input.origin,
+  });
+  return { type: "checkout", url: resumed.checkoutUrl, tracker: resumed.tracker, orderId: resumed.orderId };
 }
 
 async function classifyBooking(booking: OwnBooking | null): Promise<CheckoutStep> {
@@ -89,6 +97,12 @@ async function openCheckout(input: {
     }
     return { type: "resume", url: bookingCompleteUrl(input.origin, found.booking.tracker) };
   }
+  if (step === "continue") {
+    if (!found.booking?.tracker) {
+      return { type: "error", status: 502, error: "Payment checkout could not be started. Please try again." };
+    }
+    return continueExistingCheckout({ tracker: found.booking.tracker, visitId: input.visitId, origin: input.origin });
+  }
 
   const started = await startCheckout({
     orderId: createOrderId(),
@@ -119,6 +133,12 @@ async function openCheckout(input: {
         return { type: "error", status: 409, error: "This checklist is already unlocked. Open Bookings." };
       }
       return { type: "resume", url: bookingCompleteUrl(input.origin, again.booking.tracker) };
+    }
+    if (next === "continue") {
+      if (!again.booking?.tracker) {
+        return { type: "error", status: 502, error: "Payment checkout could not be started. Please try again." };
+      }
+      return continueExistingCheckout({ tracker: again.booking.tracker, visitId: input.visitId, origin: input.origin });
     }
     if (next === "replace" && again.booking) {
       const replaced = await replacePendingTracker(again.booking.id, started.tracker);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { bookingCompleteUrl, buildCheckoutPayUrl, nextCheckoutStep, paymentLooksSettled } from "./_lib.ts";
+import { bookingCompleteUrl, buildCheckoutPayUrl, nextCheckoutStep, paymentLooksSettled, paymentSessionClosed } from "./_lib.ts";
 
 test("hosted checkout redirects only when webhooks=true and the return URL has no query", () => {
   const redirectUrl = "https://abhi-kiya.vercel.app/app/booking/complete";
@@ -34,17 +34,26 @@ test("a return link carries the tracker and does not imply the payment is paid",
   assert.equal(url.searchParams.get("sig"), null);
 });
 
-test("an existing booking is not sent into a new checkout until the earlier payment is known", () => {
+test("an existing unpaid booking can continue to checkout without a second booking", () => {
   const pending = { paymentState: "pending", tracker: "track_old" };
   assert.equal(nextCheckoutStep(null, null), "create");
   assert.equal(nextCheckoutStep({ paymentState: "paid", tracker: "track_old" }, null), "resume");
   assert.equal(nextCheckoutStep({ paymentState: "paid", tracker: null }, null), "blocked");
-  assert.equal(nextCheckoutStep(pending, null), "unavailable");
+  assert.equal(nextCheckoutStep(pending, null), "continue");
   assert.equal(nextCheckoutStep(pending, { verified: true, status: "TRACKER_ENDED" }), "resume");
   assert.equal(nextCheckoutStep(pending, { verified: false, status: "TRACKER_ENDED" }), "review");
-  assert.equal(nextCheckoutStep(pending, { verified: false, status: "TRACKER_STARTED" }), "replace");
+  assert.equal(nextCheckoutStep(pending, { verified: false, status: "TRACKER_STARTED" }), "continue");
+  assert.equal(nextCheckoutStep(pending, { verified: false, status: "TRACKER_EXPIRED" }), "replace");
+  assert.equal(nextCheckoutStep(pending, { verified: false, status: "TRACKER_CANCELLED" }), "replace");
   assert.equal(nextCheckoutStep({ paymentState: "pending", tracker: null }, null), "replace");
   assert.equal(nextCheckoutStep({ paymentState: "cancelled", tracker: "track_old" }, null), "blocked");
+});
+
+test("a closed unpaid session can start a replacement checkout on the same booking", () => {
+  assert.equal(paymentSessionClosed("TRACKER_EXPIRED"), true);
+  assert.equal(paymentSessionClosed(" tracker_cancelled "), true);
+  assert.equal(paymentSessionClosed("TRACKER_STARTED"), false);
+  assert.equal(paymentSessionClosed("TRACKER_ENDED"), false);
 });
 
 test("only a settled payment of the booking amount counts as confirmed", () => {
