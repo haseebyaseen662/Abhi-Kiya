@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { bookingCompleteUrl, buildCheckoutPayUrl, nextCheckoutStep, paymentLooksSettled, paymentSessionClosed } from "./_lib.ts";
+import { bookingCompleteUrl, buildCheckoutPayUrl, nextCheckoutStep, parsePaymentReport, paymentLooksSettled, paymentSessionClosed } from "./_lib.ts";
+import { shouldConvertCheckoutReturn } from "../../../lib/checkout-return.ts";
 
 test("hosted checkout redirects only when webhooks=true and the return URL has no query", () => {
   const redirectUrl = "https://abhi-kiya.vercel.app/app/booking/complete";
@@ -61,4 +62,41 @@ test("only a settled payment of the booking amount counts as confirmed", () => {
   assert.equal(paymentLooksSettled(" tracker_ended "), true);
   assert.equal(paymentLooksSettled("TRACKER_STARTED"), false);
   assert.equal(paymentLooksSettled(""), false);
+});
+
+test("a settled reporter payload confirms a Rs 50 booking in either documented shape", () => {
+  const flat = parsePaymentReport(
+    { data: { state: "TRACKER_ENDED", purchase_totals: { quote_amount: { amount: 5000 } } } },
+    "track_demo",
+  );
+  const nested = parsePaymentReport(
+    { data: { tracker: { state: "TRACKER_ENDED", purchase_totals: { quote_amount: { amount: "50" } } } } },
+    "track_demo",
+  );
+  const started = parsePaymentReport({ data: { state: "TRACKER_STARTED", purchase_totals: { quote_amount: { amount: 5000 } } } }, "track_demo");
+  const wrongAmount = parsePaymentReport(
+    { data: { state: "TRACKER_ENDED", purchase_totals: { quote_amount: { amount: 10000 } } } },
+    "track_demo",
+  );
+
+  assert.equal(flat.verified, true);
+  assert.equal(nested.verified, true);
+  assert.equal(started.verified, false);
+  assert.equal(wrongAmount.verified, false);
+});
+
+test("checkout POST returns are converted, and app framework POSTs are left alone", () => {
+  const headers = (values: Record<string, string>) => ({
+    get(name: string) {
+      return values[name.toLowerCase()] ?? null;
+    },
+  });
+
+  assert.equal(shouldConvertCheckoutReturn("POST", "/app/booking/complete", headers({})), true);
+  assert.equal(shouldConvertCheckoutReturn("GET", "/app/booking/complete", headers({})), false);
+  assert.equal(
+    shouldConvertCheckoutReturn("POST", "/app/booking/complete", headers({ "next-action": "abc123" })),
+    false,
+  );
+  assert.equal(shouldConvertCheckoutReturn("POST", "/app/booking/complete", headers({ rsc: "1" })), false);
 });

@@ -6,14 +6,28 @@ import { useSearchParams } from "next/navigation";
 
 import { BookingScreen } from "@/components/app/booking-screen";
 import { buttonVariants } from "@/components/ui/button";
-import { findPaidBooking } from "@/lib/app-actions";
 import { cn } from "@/lib/utils";
+
+type ConfirmedBooking = {
+  summary?: string;
+  checklist?: string[];
+};
 
 type VerifyResponse = {
   verified?: boolean;
   status?: string;
   error?: string;
+  booking?: ConfirmedBooking | null;
 };
+
+const RETRY_MS = 1200;
+const RETRY_LIMIT = 6;
+
+function wait(ms: number) {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
 
 export function BookingComplete() {
   const params = useSearchParams();
@@ -34,27 +48,29 @@ export function BookingComplete() {
       try {
         const query = new URLSearchParams({ tracker });
         if (signature) query.set("sig", signature);
-        const response = await fetch(`/api/payments/verify?${query.toString()}`);
-        const payload = (await response.json()) as VerifyResponse;
-        if (cancelled) return;
-        if (!response.ok) {
-          setState("error");
-          setMessage(payload.error ?? "We could not confirm this payment. Please try again.");
-          return;
-        }
-        const booking = await findPaidBooking(tracker);
-        if (payload.verified || booking) {
-          if (booking) {
-            setSummary(booking.summary);
-            setChecklist(booking.checklist);
-          } else {
-            setSummary("Your Rs 50 booking is confirmed and the checklist is unlocked.");
+
+        for (let attempt = 0; attempt < RETRY_LIMIT; attempt += 1) {
+          const response = await fetch(`/api/payments/verify?${query.toString()}`, { cache: "no-store" });
+          const payload = (await response.json()) as VerifyResponse;
+          if (cancelled) return;
+          if (!response.ok) {
+            setState("error");
+            setMessage(payload.error ?? "We could not confirm this payment. Please try again.");
+            return;
           }
-          setState("paid");
-          return;
+          if (payload.verified) {
+            setSummary(payload.booking?.summary ?? "Your Rs 50 booking is confirmed and the checklist is unlocked.");
+            setChecklist(payload.booking?.checklist ?? []);
+            setState("paid");
+            return;
+          }
+          if (attempt < RETRY_LIMIT - 1) await wait(RETRY_MS);
         }
-        setState("pending");
-        setMessage("This payment is not confirmed yet. No checklist has been unlocked.");
+
+        if (!cancelled) {
+          setState("pending");
+          setMessage("This payment is not confirmed yet. No checklist has been unlocked.");
+        }
       } catch {
         if (!cancelled) {
           setState("error");

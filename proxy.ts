@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { shouldConvertCheckoutReturn } from "@/lib/checkout-return";
 import { updateSession } from "@/lib/supabase/proxy";
 
 function bookingReturn(request: NextRequest) {
@@ -28,7 +29,7 @@ function bookingReturn(request: NextRequest) {
 }
 
 export async function proxy(request: NextRequest) {
-  if (request.method === "POST" && request.nextUrl.pathname === "/app/booking/complete") {
+  if (shouldConvertCheckoutReturn(request.method, request.nextUrl.pathname, request.headers)) {
     return bookingReturn(request);
   }
 
