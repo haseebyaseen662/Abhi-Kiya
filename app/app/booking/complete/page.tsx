@@ -5,8 +5,8 @@ import { BookingComplete } from "@/components/app/booking-complete";
 import { BookingScreen } from "@/components/app/booking-screen";
 
 export const metadata: Metadata = {
-  title: "Booking confirmed",
-  description: "Confirmation for an Abhi Kiya Rs 50 booking.",
+  title: "Booking",
+  description: "See whether your Rs 50 booking is confirmed.",
 };
 
 export default function BookingCompletePage() {

@@ -192,11 +192,13 @@ export function SeekerHome({
 export function GuideSheet({
   visit,
   paid,
+  pending,
   account,
   onClose,
 }: {
   visit: PublicVisit;
   paid: boolean;
+  pending: boolean;
   account: AccountProfile | null;
   onClose: () => void;
 }) {
@@ -227,7 +229,11 @@ export function GuideSheet({
           serviceName: visit.serviceName,
         }),
       });
-      const payload = (await response.json()) as { checkoutUrl?: string; error?: string };
+      const payload = (await response.json()) as { checkoutUrl?: string; resumeUrl?: string; error?: string };
+      if (payload.resumeUrl) {
+        window.location.assign(payload.resumeUrl);
+        return;
+      }
       if (!response.ok || !payload.checkoutUrl) {
         setPayError(payload.error ?? "Payment could not be started. Please try again.");
         setPaying(false);
@@ -268,7 +274,7 @@ export function GuideSheet({
           <p className="text-sm leading-5 text-background/75">Rs 40 to the guide · Rs 10 platform · Rs 25 refund protection</p>
           {payError ? <p className="text-sm text-secondary">{payError}</p> : null}
           <Button type="button" variant="secondary" size="xl" onClick={pay} disabled={paying || paid}>
-            {paid ? "Checklist unlocked" : paying ? "Starting secure checkout…" : account ? "Unlock for Rs 50" : "Log in to unlock"}
+            {paid ? "Checklist unlocked" : paying ? (pending ? "Checking your payment…" : "Starting secure checkout…") : account ? "Unlock for Rs 50" : "Log in to unlock"}
             <ArrowRight data-icon="inline-end" />
           </Button>
         </div>

@@ -42,8 +42,8 @@ export function BookingComplete() {
           setMessage(payload.error ?? "We could not confirm this payment. Please try again.");
           return;
         }
-        if (payload.verified) {
-          const booking = await findPaidBooking(tracker);
+        const booking = await findPaidBooking(tracker);
+        if (payload.verified || booking) {
           if (booking) {
             setSummary(booking.summary);
             setChecklist(booking.checklist);
