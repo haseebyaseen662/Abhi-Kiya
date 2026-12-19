@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 type Role = "seeker" | "guide";
 
-export function RegisterForm({ centers }: { centers: { id: string; label: string }[] }) {
+export function RegisterForm() {
   const router = useRouter();
   const params = useSearchParams();
   const role: Role = params.get("role") === "guide" ? "guide" : "seeker";
@@ -58,12 +58,12 @@ export function RegisterForm({ centers }: { centers: { id: string; label: string
         ))}
       </div>
 
-      <RegisterFields key={role} role={role} centers={centers} />
+      <RegisterFields key={role} role={role} />
     </div>
   );
 }
 
-function RegisterFields({ role, centers }: { role: Role; centers: { id: string; label: string }[] }) {
+function RegisterFields({ role }: { role: Role }) {
   const [state, action, pending] = useActionState(registerAccount, initialAuthState);
   const invalid = Boolean(state.error);
 
@@ -114,32 +114,10 @@ function RegisterFields({ role, centers }: { role: Role; centers: { id: string; 
           />
         </Field>
         {role === "guide" ? (
-          <>
-            <Field data-invalid={invalid || undefined}>
-              <FieldLabel htmlFor="center">Service center visited</FieldLabel>
-              <select
-                id="center"
-                name="center"
-                defaultValue=""
-                aria-invalid={invalid || undefined}
-                className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                required
-              >
-                <option value="" disabled>
-                  Choose a center
-                </option>
-                {centers.map((center) => (
-                  <option key={center.id} value={center.id}>
-                    {center.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field data-invalid={invalid || undefined}>
-              <FieldLabel htmlFor="city">City</FieldLabel>
-              <Input id="city" name="city" autoComplete="address-level2" placeholder="Lahore" aria-invalid={invalid || undefined} required />
-            </Field>
-          </>
+          <Field data-invalid={invalid || undefined}>
+            <FieldLabel htmlFor="city">City</FieldLabel>
+            <Input id="city" name="city" autoComplete="address-level2" placeholder="Lahore" aria-invalid={invalid || undefined} required />
+          </Field>
         ) : null}
         {state.error ? <FieldError>{state.error}</FieldError> : null}
         <Button type="submit" variant="ink" size="xl" disabled={pending}>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { DesktopApp } from "@/components/app/desktop-app";
+import { GuideCenterWizard } from "@/components/app/guide-center-wizard";
 import { MobileApp } from "@/components/app/mobile-app";
 import type { AppSnapshot } from "@/lib/app-types";
 
@@ -18,6 +19,10 @@ export function AppFrame({ snapshot }: { snapshot: AppSnapshot }) {
   }, []);
 
   if (desktop === null) return <div className="min-h-dvh bg-background" />;
+
+  if (snapshot.account?.role === "guide" && !snapshot.account.centerId) {
+    return <GuideCenterWizard account={snapshot.account} centers={snapshot.centers} />;
+  }
 
   if (!desktop) {
     return (
