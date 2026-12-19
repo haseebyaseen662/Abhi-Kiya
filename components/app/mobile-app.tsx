@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, CalendarDays, House, MessageCircle, User, X } from "lucide-react";
+import { Bell, X } from "lucide-react";
 
 import { AbhiKiyaLogo } from "@/components/brand/abhi-kiya-logo";
 import { AccountPanel } from "@/components/app/account-panel";
+import { appTabs, type AppTabId } from "@/components/app/app-tabs";
 import { GuideHome } from "@/components/app/guide-flow";
 import { Inbox } from "@/components/app/inbox";
 import { BookingPanel, GuideSheet, SeekerHome } from "@/components/app/seeker-flow";
@@ -14,18 +15,9 @@ import type { AppSnapshot, PublicVisit } from "@/lib/app-types";
 import { toOfficeChips } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
-const tabs = [
-  { id: "home", label: "Home", icon: House },
-  { id: "bookings", label: "Bookings", icon: CalendarDays },
-  { id: "messages", label: "Messages", icon: MessageCircle },
-  { id: "account", label: "Account", icon: User },
-] as const;
-
-type TabId = (typeof tabs)[number]["id"];
-
 export function MobileApp({ heading = "h1", snapshot }: { heading?: "h1" | "p"; snapshot: AppSnapshot }) {
   const Heading = heading;
-  const [tab, setTab] = useState<TabId>("home");
+  const [tab, setTab] = useState<AppTabId>("home");
   const [bellOpen, setBellOpen] = useState(false);
   const [selected, setSelected] = useState<PublicVisit | null>(null);
   const chips = toOfficeChips(snapshot.centers);
@@ -77,7 +69,7 @@ export function MobileApp({ heading = "h1", snapshot }: { heading?: "h1" | "p"; 
         <p className="bg-secondary py-2.5 text-center text-[13px] font-semibold text-primary">Rs 25 refund protection on every booking</p>
         <div className="px-3 pt-2 pb-3">
           <nav aria-label="App" className="grid grid-cols-4 rounded-[1.6rem] bg-foreground px-1 py-1.5 text-background">
-            {tabs.map((item) => {
+            {appTabs.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
               const label = item.label;
