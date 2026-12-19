@@ -172,7 +172,7 @@ export function Inbox({ accountId, bookings, wide = false }: { accountId: string
           threadList
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] gap-6">
-            <div className="min-h-0 overflow-y-auto px-0.5 pt-0.5 pr-1">{threadList}</div>
+            <div className="min-h-0 overflow-y-auto p-1">{threadList}</div>
             <div className="flex min-h-0 flex-col rounded-2xl bg-card p-5 ring-1 ring-foreground/10">{conversation}</div>
           </div>
         )}

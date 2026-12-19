@@ -447,8 +447,8 @@ export function BookingPanel({ bookings, wide = false }: { bookings: BookingReco
       <div className="flex h-full min-h-0 flex-col gap-4">
         <h2 className="text-4xl font-semibold tracking-tight">Bookings</h2>
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] gap-6">
-          <div className="min-h-0 overflow-y-auto px-0.5 pt-0.5 pr-1">{list}</div>
-          <div className="min-h-0 overflow-y-auto px-0.5 pt-0.5">{detail}</div>
+          <div className="min-h-0 overflow-y-auto p-1">{list}</div>
+          <div className="min-h-0 overflow-y-auto p-1">{detail}</div>
         </div>
       </div>
     );
