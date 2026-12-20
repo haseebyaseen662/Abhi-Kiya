@@ -62,7 +62,7 @@ export function MobileApp({
           {unread ? <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" /> : null}
         </button>
       </header>
-      <div className="phone-scroll relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
+      <div className="phone-scroll relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-6">
         {tab === "home" && snapshot.account ? (
           <div className="mb-3">
             <RoleSwitch account={snapshot.account} compact />

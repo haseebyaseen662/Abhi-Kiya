@@ -451,9 +451,9 @@ export function BookingPanel({
           )}
           {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
         </div>
-        <div className="flex min-h-[22rem] flex-col rounded-[1.6rem] bg-card p-4 shadow-[0_22px_40px_-28px_rgba(20,21,24,0.5)] ring-1 ring-foreground/10">
+        <div className={cn("flex flex-col rounded-[1.6rem] bg-card p-4 shadow-[0_22px_40px_-28px_rgba(20,21,24,0.5)] ring-1 ring-foreground/10", wide ? "min-h-[22rem]" : "mb-2")}>
           <p className="mb-3 text-sm font-semibold">Chat with {open.guideName}</p>
-          <ChatThread accountId={accountId} booking={open} compact />
+          <ChatThread accountId={accountId} booking={open} compact={wide} />
         </div>
       </div>
     ) : open ? (
