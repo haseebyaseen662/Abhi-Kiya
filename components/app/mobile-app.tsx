@@ -87,7 +87,6 @@ export function MobileApp({
         {tab === "account" ? <AccountPanel account={snapshot.account} /> : null}
       </div>
       <div className="relative z-20">
-        <p className="bg-secondary py-2.5 text-center text-[13px] font-semibold text-primary">Rs 25 refund protection on every booking</p>
         <div className="px-3 pt-2 pb-3">
           <nav aria-label="App" className="grid grid-cols-4 rounded-[1.6rem] bg-foreground px-1 py-1.5 text-background">
             {appTabs.map((item) => {
