@@ -544,7 +544,7 @@ function MobileBookingScreen({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-b border-border bg-background pb-3">
+      <div className="relative z-10 shrink-0 border-b border-border bg-background pb-3">
         <button type="button" onClick={onBack} className="mb-2 text-sm font-medium">
           ← Bookings
         </button>
@@ -554,15 +554,15 @@ function MobileBookingScreen({
         </h2>
         <p className="text-sm text-muted-foreground">{booking.guideName}</p>
       </div>
-      <div className="phone-scroll min-h-0 flex-1 overflow-y-auto py-3">
+      <div className="phone-scroll relative z-0 min-h-0 flex-1 overflow-y-auto pt-3 pb-2">
         {paid ? (
-          <div className="flex flex-col gap-3">
-            <section className="depth-card rounded-[1.4rem] bg-card p-3 ring-1 ring-foreground/10">
-              <p className="mb-2 text-xs font-semibold tracking-[0.12em] text-primary uppercase">Checklist</p>
-              <ul className="flex flex-col gap-1.5">
-                {booking.checklist.map((item) => (
-                  <li key={item.id}>
-                    <label className="flex items-center gap-3 rounded-xl bg-secondary/80 px-3 py-2 text-sm leading-5">
+          <div className="flex flex-col gap-4">
+            <section>
+              <p className="mb-1 text-xs font-semibold tracking-[0.12em] text-primary uppercase">Checklist</p>
+              <ul>
+                {booking.checklist.map((item, index) => (
+                  <li key={item.id} className={cn(index > 0 && "border-t border-border")}>
+                    <label className="flex items-center gap-3 py-2.5 text-sm leading-5">
                       <input
                         type="checkbox"
                         className="size-4 accent-primary"
@@ -574,7 +574,7 @@ function MobileBookingScreen({
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {booking.claim ? (
                   <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold">
                     Report {booking.claim.status.replaceAll("_", " ")} · Rs {booking.claim.refundPkr}
@@ -584,7 +584,7 @@ function MobileBookingScreen({
               </div>
             </section>
             {!booking.claim ? (
-              <section className="depth-card flex flex-col gap-2 rounded-[1.4rem] bg-card p-3 ring-1 ring-foreground/10">
+              <section className="flex flex-col gap-2">
                 <label className="text-sm font-medium" htmlFor="issue-mobile">
                   Report a checklist issue
                 </label>
@@ -601,7 +601,7 @@ function MobileBookingScreen({
               </section>
             ) : null}
             {!booking.rating ? (
-              <section className="depth-card flex flex-col gap-2 rounded-[1.4rem] bg-card p-3 ring-1 ring-foreground/10">
+              <section className="flex flex-col gap-2">
                 <p className="text-sm font-medium">Rate the guide</p>
                 <div className="flex gap-2">
                   {[1, 2, 3, 4, 5].map((value) => (
@@ -623,13 +623,13 @@ function MobileBookingScreen({
               </section>
             ) : null}
             {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
-            <section className="depth-card rounded-[1.4rem] bg-card p-3 ring-1 ring-foreground/10">
+            <section className="border-t border-border pt-3">
               <p className="mb-2 text-sm font-semibold">Chat with {booking.guideName}</p>
               <ChatMessages accountId={accountId} messages={chat.messages} />
             </section>
           </div>
         ) : (
-          <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">This booking is still waiting for payment. The checklist stays locked until Rs 50 is confirmed.</p>
+          <p className="text-sm leading-6 text-muted-foreground">This booking is still waiting for payment. The checklist stays locked until Rs 50 is confirmed.</p>
         )}
       </div>
       {paid ? <ChatComposer booking={booking} {...chat} /> : null}
