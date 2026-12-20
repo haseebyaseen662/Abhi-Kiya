@@ -6,14 +6,15 @@ export const site = {
   company: "Abhi Kiya",
   city: "Lahore, Pakistan",
   description:
-    "Walk in ready. Get the exact document checklist for your NADRA, LESCO, SNGPL, or Passport branch from someone who visited today, for Rs 50.",
+    "Abhi Kiya connects you with a person who visited the same office last week. They guide you through the papers, fees and steps, so you only visit once.",
   updated: "17 December 2026",
 } as const;
 
 export const navLinks = [
-  { href: "/#seekers", label: "For Seekers" },
-  { href: "/#guides", label: "For Guides" },
-  { href: "/#contact", label: "Contact" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#safety", label: "Safety" },
+  { href: "/#for-guides", label: "For guides" },
+  { href: "/#faq", label: "FAQ" },
 ] as const;
 
 export const legalLinks = [

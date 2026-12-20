@@ -5,13 +5,14 @@ import { cn } from "@/lib/utils";
 
 type AbhiKiyaLogoProps = {
   className?: string;
-  size?: "sm" | "app" | "nav" | "md" | "lg";
+  size?: "sm" | "app" | "nav" | "header" | "md" | "lg";
 };
 
 const heights = {
   sm: 40,
   app: 56,
   nav: 64,
+  header: 36,
   md: 64,
   lg: 76,
 } as const;

@@ -15,13 +15,13 @@ const sans = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} — Walk in ready.`,
+    default: `${site.name} — Talk to someone who was just there.`,
     template: `%s · ${site.name}`,
   },
   description: site.description,
   applicationName: site.name,
   openGraph: {
-    title: `${site.name} — Walk in ready.`,
+    title: `${site.name} — Talk to someone who was just there.`,
     description: site.description,
     locale: "en_PK",
     type: "website",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: `${site.name} — Walk in ready.`,
+    title: `${site.name} — Talk to someone who was just there.`,
     description: site.description,
   },
 };

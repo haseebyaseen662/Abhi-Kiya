@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 
 import { AbhiKiyaLogo } from "@/components/brand/abhi-kiya-logo";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { LandingButton } from "@/components/site/landing-button";
+import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetClose,
@@ -16,62 +17,103 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { navLinks } from "@/lib/site";
-import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-[4.5rem] w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-5">
-        <Link href="/" className="shrink-0 rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-          <AbhiKiyaLogo size="nav" />
+    <header className="sticky top-0 z-40 bg-[#FEF5EC]/95 backdrop-blur-md">
+      <div className="mx-auto flex h-[4.25rem] w-full max-w-[1120px] items-center justify-between gap-3 px-5 lg:px-6">
+        <Link
+          href="/"
+          className="shrink-0 rounded-md focus-visible:ring-3 focus-visible:ring-[#C64F00]/40 focus-visible:outline-none"
+        >
+          <AbhiKiyaLogo size="header" />
         </Link>
-        <nav className="hidden items-center gap-6 lg:flex" aria-label="Page">
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Page">
           {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="text-sm font-medium text-foreground/80 hover:text-foreground">
+            <Link
+              key={link.href}
+              href={link.href}
+              className="text-[14px] font-medium text-[#1E1916] hover:text-[#C64F00]"
+            >
               {link.label}
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "hidden md:inline-flex")}>
+        <div className="flex items-center gap-4">
+          <Link
+            href="/login"
+            className="hidden text-[14px] font-medium text-[#1E1916] hover:text-[#C64F00] lg:inline-flex"
+          >
             Log in
           </Link>
-          <Link href="/register" className={cn(buttonVariants({ variant: "ink", size: "lg" }), "hidden md:inline-flex")}>
-            Register
-            <ArrowRight data-icon="inline-end" className="text-primary" />
-          </Link>
+          <LandingButton href="/register?role=seeker" className="hidden min-h-10 px-4 text-[14px] lg:inline-flex">
+            Get started
+          </LandingButton>
           <Sheet>
             <SheetTrigger
-              render={<Button variant="outline" size="icon-lg" className="lg:hidden" aria-label="Open menu" />}
+              render={
+                <Button
+                  variant="outline"
+                  size="icon-lg"
+                  className="size-11 rounded-full border-[#E7D3C0] bg-white lg:hidden"
+                  aria-label="Open menu"
+                />
+              }
             >
               <Menu strokeWidth={2} />
             </SheetTrigger>
-            <SheetContent side="right">
+            <SheetContent side="right" className="bg-[#FEF5EC]">
               <SheetHeader>
                 <SheetTitle className="pr-10 leading-none">
-                  <AbhiKiyaLogo size="nav" />
+                  <AbhiKiyaLogo size="header" />
                 </SheetTitle>
-                <SheetDescription>Walk in ready.</SheetDescription>
+                <SheetDescription>Talk to someone who was just there.</SheetDescription>
               </SheetHeader>
               <nav className="flex flex-col gap-1 px-4" aria-label="Mobile">
                 {navLinks.map((link) => (
                   <SheetClose
                     key={link.href}
-                    render={<Link href={link.href} className="rounded-lg px-3 py-3 text-base font-medium" />}
+                    render={
+                      <Link
+                        href={link.href}
+                        className="rounded-xl px-3 py-3 text-base font-medium text-[#1E1916]"
+                      />
+                    }
                   >
                     {link.label}
                   </SheetClose>
                 ))}
               </nav>
               <SheetFooter>
-                <SheetClose render={<Link href="/login" className={cn(buttonVariants({ variant: "outline", size: "xl" }))} />}>
+                <SheetClose
+                  render={
+                    <Link
+                      href="/login"
+                      className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#C64F00] bg-white px-5 text-[15px] font-semibold text-[#C64F00]"
+                    />
+                  }
+                >
                   Log in
                 </SheetClose>
-                <SheetClose render={<Link href="/register?role=seeker" className={cn(buttonVariants({ variant: "ink", size: "xl" }))} />}>
-                  Register as a Seeker
+                <SheetClose
+                  render={
+                    <Link
+                      href="/register?role=seeker"
+                      className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#C64F00] px-5 text-[15px] font-semibold text-white"
+                    />
+                  }
+                >
+                  Get started
                 </SheetClose>
-                <SheetClose render={<Link href="/register?role=guide" className={cn(buttonVariants({ variant: "outline", size: "xl" }))} />}>
-                  Earn as a Guide
+                <SheetClose
+                  render={
+                    <Link
+                      href="/register?role=guide"
+                      className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#C64F00] bg-white px-5 text-[15px] font-semibold text-[#C64F00]"
+                    />
+                  }
+                >
+                  Become a guide
                 </SheetClose>
               </SheetFooter>
             </SheetContent>

@@ -11,7 +11,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         Skip to content
       </a>
       <SiteHeader />
-      <main id="content" className="flex-1">
+      <main id="content" className="flex-1 bg-[#FEF5EC]">
         {children}
       </main>
       <SiteFooter />
