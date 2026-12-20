@@ -3,7 +3,7 @@ import { LandingButton } from "@/components/site/landing-button";
 export function GuidesBand() {
   return (
     <section id="for-guides" className="scroll-mt-24 bg-[#C64F00]">
-      <div className="mx-auto grid w-full max-w-[1120px] items-center gap-8 px-5 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-6 lg:py-16">
+      <div className="mx-auto grid w-full max-w-[1120px] items-center gap-6 px-5 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-6 lg:py-12">
         <div className="flex flex-col items-start gap-5">
           <h2 className="text-[2rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-white sm:text-[2.5rem]">
             Visited last week? Earn from{" "}

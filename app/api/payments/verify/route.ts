@@ -31,6 +31,17 @@ export async function GET(request: Request) {
     return Response.json({ error: "A payment reference is required." }, { status: 400 });
   }
 
+  const alreadyPaid = await readConfirmedBooking(tracker);
+  if (alreadyPaid) {
+    return Response.json({
+      verified: true,
+      status: "paid",
+      tracker,
+      amountPkr: BOOKING_PKR,
+      booking: alreadyPaid,
+    });
+  }
+
   const signaturePresent = Boolean(signature);
   let signatureValid = false;
 

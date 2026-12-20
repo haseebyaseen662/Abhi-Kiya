@@ -23,7 +23,7 @@ const checklist = ["Original CNIC", "CNIC copy", "Paid fee receipt"] as const;
 export function KnowBefore() {
   return (
     <section className="bg-white">
-      <div className="mx-auto grid w-full max-w-[1120px] items-center gap-10 px-5 py-16 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14 lg:px-6 lg:py-20">
+      <div className="mx-auto grid w-full max-w-[1120px] items-center gap-8 px-5 py-10 lg:grid-cols-[0.92fr_1.08fr] lg:gap-10 lg:px-6 lg:py-12">
         <div className="flex flex-col gap-8">
           <h2 className="text-[1.85rem] font-extrabold tracking-[-0.03em] text-[#1E1916] sm:text-[2.35rem]">
             Know before you go.
@@ -43,7 +43,7 @@ export function KnowBefore() {
           </ul>
         </div>
 
-        <div className="rounded-[24px] border border-[#EFE4D8] bg-white p-4 shadow-[0_18px_50px_rgba(80,48,20,0.08)] sm:p-5">
+        <div className="checklist-depth rounded-[24px] border border-[#EFE4D8] bg-white p-4 shadow-[0_24px_50px_rgba(80,48,20,0.14)] sm:p-5">
           <div className="mb-4 flex items-center gap-3 border-b border-[#F1E6DB] pb-4">
             <span className="grid size-10 place-items-center rounded-full bg-[#C64F00] text-[14px] font-bold text-white">S</span>
             <div>

@@ -2,21 +2,31 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bell, X } from "lucide-react";
+import { Bell } from "lucide-react";
 
 import { AbhiKiyaLogo } from "@/components/brand/abhi-kiya-logo";
 import { AccountPanel } from "@/components/app/account-panel";
 import { appTabs, type AppTabId } from "@/components/app/app-tabs";
 import { GuideHome } from "@/components/app/guide-flow";
 import { Inbox } from "@/components/app/inbox";
+import { NotificationsPanel } from "@/components/app/notifications-panel";
+import { RoleSwitch } from "@/components/app/role-switch";
 import { BookingPanel, GuideSheet, SeekerHome } from "@/components/app/seeker-flow";
 import { markNotificationsRead } from "@/lib/app-actions";
 import type { AppSnapshot, PublicVisit } from "@/lib/app-types";
 import { toOfficeChips } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
-export function DesktopApp({ snapshot }: { snapshot: AppSnapshot }) {
-  const [tab, setTab] = useState<AppTabId>("home");
+export function DesktopApp({
+  snapshot,
+  initialTab,
+  initialBookingId,
+}: {
+  snapshot: AppSnapshot;
+  initialTab?: AppTabId;
+  initialBookingId?: string | null;
+}) {
+  const [tab, setTab] = useState<AppTabId>(initialTab ?? "home");
   const [bellOpen, setBellOpen] = useState(false);
   const [selected, setSelected] = useState<PublicVisit | null>(null);
   const chips = toOfficeChips(snapshot.centers);
@@ -62,11 +72,7 @@ export function DesktopApp({ snapshot }: { snapshot: AppSnapshot }) {
           })}
         </nav>
         <div className="flex flex-col gap-3 px-5 py-5">
-          <p className="text-[13px] font-semibold text-primary">Rs 25 refund protection on every booking</p>
-          <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-foreground/80 hover:text-foreground">
-            <ArrowLeft strokeWidth={2} className="size-4" />
-            Back to Website
-          </Link>
+          <RoleSwitch account={snapshot.account} />
         </div>
       </aside>
       <div className="relative flex min-w-0 flex-1 flex-col">
@@ -76,8 +82,10 @@ export function DesktopApp({ snapshot }: { snapshot: AppSnapshot }) {
             aria-label={unread ? "Notifications, new" : "Notifications"}
             aria-expanded={bellOpen}
             onClick={() => {
-              setBellOpen((open) => !open);
-              if (unread) void markNotificationsRead();
+              setBellOpen((open) => {
+                if (open && unread) void markNotificationsRead();
+                return !open;
+              });
             }}
             className="relative grid size-11 place-items-center rounded-full border-2 border-foreground/80 bg-card text-foreground"
           >
@@ -98,10 +106,12 @@ export function DesktopApp({ snapshot }: { snapshot: AppSnapshot }) {
           {tab === "home" && !guide ? (
             <SeekerHome wide heading="h1" chips={chips} centers={snapshot.centers} visits={snapshot.visits} onOpen={setSelected} />
           ) : null}
-          {tab === "bookings" ? <BookingPanel wide bookings={snapshot.bookings} /> : null}
+          {tab === "bookings" ? (
+            <BookingPanel wide bookings={snapshot.bookings} accountId={snapshot.account?.id ?? ""} initialBookingId={initialBookingId} />
+          ) : null}
           {tab === "messages" ? (
             snapshot.account ? (
-              <Inbox wide accountId={snapshot.account.id} bookings={snapshot.bookings} />
+              <Inbox wide accountId={snapshot.account.id} bookings={snapshot.bookings} initialBookingId={initialBookingId} />
             ) : (
               <p className="rounded-2xl bg-secondary px-4 py-5 text-sm">Log in to open messages.</p>
             )
@@ -110,28 +120,23 @@ export function DesktopApp({ snapshot }: { snapshot: AppSnapshot }) {
         </div>
         {bellOpen ? (
           <div className="absolute inset-0 z-30">
-            <button type="button" className="absolute inset-0" aria-label="Close notifications" onClick={() => setBellOpen(false)} />
-            <div
-              role="dialog"
-              aria-label="Notifications"
-              className="absolute top-16 right-8 w-[min(22rem,calc(100%-4rem))] rounded-2xl bg-card p-4 shadow-[0_16px_40px_-24px_rgba(20,21,24,0.6)] ring-1 ring-foreground/10"
-            >
-              {snapshot.notifications.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No notifications yet.</p>
-              ) : (
-                <ul className="flex max-h-[min(28rem,calc(100dvh-8rem))] flex-col gap-3 overflow-y-auto">
-                  {snapshot.notifications.map((item) => (
-                    <li key={item.id}>
-                      <p className="text-sm font-semibold">{item.title}</p>
-                      <p className="text-sm leading-5 text-muted-foreground">{item.body}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <button type="button" onClick={() => setBellOpen(false)} aria-label="Close" className="mt-3 grid size-8 place-items-center rounded-full bg-secondary">
-                <X strokeWidth={2} className="size-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="absolute inset-0"
+              aria-label="Close notifications"
+              onClick={() => {
+                setBellOpen(false);
+                if (unread) void markNotificationsRead();
+              }}
+            />
+            <NotificationsPanel
+              wide
+              notifications={snapshot.notifications}
+              onClose={() => {
+                setBellOpen(false);
+                if (unread) void markNotificationsRead();
+              }}
+            />
           </div>
         ) : null}
         {selected && !guide ? (

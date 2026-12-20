@@ -5,7 +5,7 @@ const offices = ["NADRA", "Passport office", "Excise office", "Electricity offic
 export function OfficesRow() {
   return (
     <section id="offices" className="scroll-mt-24 bg-white">
-      <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center gap-7 px-5 py-16 lg:px-6 lg:py-20">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center gap-5 px-5 py-10 lg:px-6 lg:py-12">
         <h2 className="text-center text-[1.7rem] font-extrabold tracking-[-0.03em] text-[#1E1916] sm:text-[2.15rem]">
           Start with the offices people visit most
         </h2>

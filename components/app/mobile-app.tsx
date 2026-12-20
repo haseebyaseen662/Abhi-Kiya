@@ -2,22 +2,34 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Bell, X } from "lucide-react";
+import { Bell } from "lucide-react";
 
 import { AbhiKiyaLogo } from "@/components/brand/abhi-kiya-logo";
 import { AccountPanel } from "@/components/app/account-panel";
 import { appTabs, type AppTabId } from "@/components/app/app-tabs";
 import { GuideHome } from "@/components/app/guide-flow";
 import { Inbox } from "@/components/app/inbox";
+import { NotificationsPanel } from "@/components/app/notifications-panel";
+import { RoleSwitch } from "@/components/app/role-switch";
 import { BookingPanel, GuideSheet, SeekerHome } from "@/components/app/seeker-flow";
 import { markNotificationsRead } from "@/lib/app-actions";
 import type { AppSnapshot, PublicVisit } from "@/lib/app-types";
 import { toOfficeChips } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
-export function MobileApp({ heading = "h1", snapshot }: { heading?: "h1" | "p"; snapshot: AppSnapshot }) {
+export function MobileApp({
+  heading = "h1",
+  snapshot,
+  initialTab,
+  initialBookingId,
+}: {
+  heading?: "h1" | "p";
+  snapshot: AppSnapshot;
+  initialTab?: AppTabId;
+  initialBookingId?: string | null;
+}) {
   const Heading = heading;
-  const [tab, setTab] = useState<AppTabId>("home");
+  const [tab, setTab] = useState<AppTabId>(initialTab ?? "home");
   const [bellOpen, setBellOpen] = useState(false);
   const [selected, setSelected] = useState<PublicVisit | null>(null);
   const chips = toOfficeChips(snapshot.centers);
@@ -39,8 +51,10 @@ export function MobileApp({ heading = "h1", snapshot }: { heading?: "h1" | "p"; 
           aria-label={unread ? "Notifications, new" : "Notifications"}
           aria-expanded={bellOpen}
           onClick={() => {
-            setBellOpen((open) => !open);
-            if (unread) void markNotificationsRead();
+            setBellOpen((open) => {
+              if (open && unread) void markNotificationsRead();
+              return !open;
+            });
           }}
           className="relative grid size-11 place-items-center rounded-full border-2 border-foreground/80 bg-card text-foreground"
         >
@@ -48,17 +62,29 @@ export function MobileApp({ heading = "h1", snapshot }: { heading?: "h1" | "p"; 
           {unread ? <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" /> : null}
         </button>
       </header>
-      <div className="phone-scroll relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
+      <div
+        className={cn(
+          "relative z-10 min-h-0 flex-1 px-4 pt-2",
+          tab === "bookings" || tab === "messages" ? "flex flex-col overflow-hidden pb-2" : "phone-scroll overflow-y-auto overscroll-contain pb-6",
+        )}
+      >
+        {tab === "home" && snapshot.account ? (
+          <div className="mb-3">
+            <RoleSwitch account={snapshot.account} compact />
+          </div>
+        ) : null}
         {tab === "home" && guide && snapshot.account ? (
           <GuideHome account={snapshot.account} centers={snapshot.centers} visits={snapshot.ownVisits} earnings={snapshot.earnings} />
         ) : null}
         {tab === "home" && !guide ? (
           <SeekerHome heading={Heading} chips={chips} centers={snapshot.centers} visits={snapshot.visits} onOpen={setSelected} />
         ) : null}
-        {tab === "bookings" ? <BookingPanel bookings={snapshot.bookings} /> : null}
+        {tab === "bookings" ? (
+          <BookingPanel bookings={snapshot.bookings} accountId={snapshot.account?.id ?? ""} initialBookingId={initialBookingId} />
+        ) : null}
         {tab === "messages" ? (
           snapshot.account ? (
-            <Inbox accountId={snapshot.account.id} bookings={snapshot.bookings} />
+            <Inbox accountId={snapshot.account.id} bookings={snapshot.bookings} initialBookingId={initialBookingId} />
           ) : (
             <p className="rounded-2xl bg-secondary px-4 py-5 text-sm">Log in to open messages.</p>
           )
@@ -66,7 +92,6 @@ export function MobileApp({ heading = "h1", snapshot }: { heading?: "h1" | "p"; 
         {tab === "account" ? <AccountPanel account={snapshot.account} /> : null}
       </div>
       <div className="relative z-20">
-        <p className="bg-secondary py-2.5 text-center text-[13px] font-semibold text-primary">Rs 25 refund protection on every booking</p>
         <div className="px-3 pt-2 pb-3">
           <nav aria-label="App" className="grid grid-cols-4 rounded-[1.6rem] bg-foreground px-1 py-1.5 text-background">
             {appTabs.map((item) => {
@@ -95,24 +120,22 @@ export function MobileApp({ heading = "h1", snapshot }: { heading?: "h1" | "p"; 
       </div>
       {bellOpen ? (
         <div className="absolute inset-0 z-30">
-          <button type="button" className="absolute inset-0" aria-label="Close notifications" onClick={() => setBellOpen(false)} />
-          <div role="dialog" aria-label="Notifications" className="absolute top-16 right-4 w-[min(18rem,calc(100%-2rem))] rounded-2xl bg-card p-3 shadow-[0_16px_40px_-24px_rgba(20,21,24,0.6)] ring-1 ring-foreground/10">
-            {snapshot.notifications.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No notifications yet.</p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {snapshot.notifications.map((item) => (
-                  <li key={item.id}>
-                    <p className="text-sm font-semibold">{item.title}</p>
-                    <p className="text-sm leading-5 text-muted-foreground">{item.body}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button type="button" onClick={() => setBellOpen(false)} aria-label="Close" className="mt-3 grid size-8 place-items-center rounded-full bg-secondary">
-              <X strokeWidth={2} className="size-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            className="absolute inset-0"
+            aria-label="Close notifications"
+            onClick={() => {
+              setBellOpen(false);
+              if (unread) void markNotificationsRead();
+            }}
+          />
+          <NotificationsPanel
+            notifications={snapshot.notifications}
+            onClose={() => {
+              setBellOpen(false);
+              if (unread) void markNotificationsRead();
+            }}
+          />
         </div>
       ) : null}
       {selected && !guide ? (

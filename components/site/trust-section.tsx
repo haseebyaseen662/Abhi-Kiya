@@ -26,7 +26,7 @@ const rules = [
 export function TrustSection() {
   return (
     <section id="safety" className="scroll-mt-24 bg-[#FEF5EC]">
-      <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center gap-10 px-5 py-16 lg:px-6 lg:py-20">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center gap-7 px-5 py-10 lg:px-6 lg:py-12">
         <div className="flex max-w-2xl flex-col items-center gap-3 text-center">
           <h2 className="text-[1.85rem] font-extrabold tracking-[-0.03em] text-[#1E1916] sm:text-[2.35rem]">
             Built to be trusted

@@ -81,7 +81,7 @@ export function LoginForm() {
       <div className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-foreground/10 sm:p-6">
         <p className="text-sm font-semibold tracking-[0.14em] text-primary uppercase">Judge demo</p>
         <p className="text-sm leading-6 text-muted-foreground">
-          These are fictional accounts. Sign in with one, then log out and sign in with the other to switch sides.
+          These are fictional accounts. Sign in with one to open that side of the app. After login, one account can add a guide profile and switch views.
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
           <DemoSignIn account={demoAccounts.seeker} label="Continue as Seeker" variant="ink" />

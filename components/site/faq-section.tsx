@@ -28,7 +28,7 @@ const faqs = [
 export function FaqSection() {
   return (
     <section id="faq" className="scroll-mt-24 bg-[#FEF5EC]">
-      <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-8 px-5 py-16 lg:px-6 lg:py-20">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-6 px-5 py-10 lg:px-6 lg:py-12">
         <h2 className="text-center text-[1.85rem] font-extrabold tracking-[-0.03em] text-[#1E1916] sm:text-[2.35rem]">
           Questions, answered
         </h2>
