@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, Building2, Car, Flame, IdCard, Search, Star, X, Zap, type LucideIcon } from "lucide-react";
 
+import { ChatThread } from "@/components/app/chat-thread";
+import { LockedChecklist } from "@/components/app/locked-checklist";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -280,11 +282,7 @@ export function GuideSheet({
             </button>
           </div>
           <p className="text-sm font-medium">Locked checklist · {visit.checklistCount} documents · visited {visitedLabel(visit.visitedAt)}</p>
-          <ul className="flex flex-col gap-2" aria-hidden="true">
-            {Array.from({ length: Math.min(visit.checklistCount, 6) }).map((_, index) => (
-              <li key={index} className="h-9 rounded-xl bg-secondary" />
-            ))}
-          </ul>
+          <LockedChecklist count={visit.checklistCount} unlocking={paying} />
           {paid ? <p className="text-sm text-muted-foreground">You already unlocked this checklist. Open Bookings.</p> : null}
         </div>
         <div className="flex shrink-0 flex-col gap-3 bg-foreground p-4 text-background">
@@ -305,9 +303,21 @@ export function GuideSheet({
   );
 }
 
-export function BookingPanel({ bookings, wide = false }: { bookings: BookingRecord[]; wide?: boolean }) {
+export function BookingPanel({
+  bookings,
+  accountId,
+  wide = false,
+  initialBookingId,
+}: {
+  bookings: BookingRecord[];
+  accountId: string;
+  wide?: boolean;
+  initialBookingId?: string | null;
+}) {
   const router = useRouter();
-  const [openId, setOpenId] = useState<string | null>(bookings.find((booking) => booking.paymentState === "paid")?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(
+    initialBookingId ?? bookings.find((booking) => booking.paymentState === "paid")?.id ?? null,
+  );
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [details, setDetails] = useState("");
   const [review, setReview] = useState("");
@@ -371,70 +381,80 @@ export function BookingPanel({ bookings, wide = false }: { bookings: BookingReco
 
   const detail =
     open && open.paymentState === "paid" ? (
-      <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-        <h3 className="font-semibold">
-          {open.branch} · {open.serviceName}
-        </h3>
-        {open.tip ? <p className="text-sm leading-6 text-muted-foreground">{open.tip}</p> : null}
-        <ul className="flex flex-col gap-2">
-          {open.checklist.map((item) => (
-            <li key={item.id}>
-              <label className="flex items-start gap-3 text-sm leading-6">
-                <input
-                  type="checkbox"
-                  className="mt-1 size-4 accent-primary"
-                  checked={Boolean(checks[item.id])}
-                  onChange={(event) => setChecks((current) => ({ ...current, [item.id]: event.target.checked }))}
-                />
-                {item.label}
+      <div className={cn("grid gap-4", wide && "xl:grid-cols-[minmax(0,1.05fr)_minmax(18rem,0.95fr)]")}>
+        <div className="booking-tilt flex flex-col gap-4 rounded-[1.6rem] bg-card p-4 shadow-[0_22px_40px_-28px_rgba(20,21,24,0.5)] ring-1 ring-foreground/10">
+          <div>
+            <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Unlocked checklist</p>
+            <h3 className="mt-1 text-xl font-semibold">
+              {open.office} · {open.branch} · {open.serviceName}
+            </h3>
+            <p className="text-sm text-muted-foreground">{open.guideName}</p>
+          </div>
+          {open.tip ? <p className="text-sm leading-6 text-muted-foreground">{open.tip}</p> : null}
+          <ul className="flex flex-col gap-2">
+            {open.checklist.map((item) => (
+              <li key={item.id}>
+                <label className="flex items-start gap-3 rounded-xl bg-secondary/70 px-3 py-2 text-sm leading-6">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 accent-primary"
+                    checked={Boolean(checks[item.id])}
+                    onChange={(event) => setChecks((current) => ({ ...current, [item.id]: event.target.checked }))}
+                  />
+                  {item.label}
+                </label>
+              </li>
+            ))}
+          </ul>
+          {open.claim ? (
+            <p className="text-sm text-muted-foreground">Checklist report: {open.claim.status}. Rs {open.claim.refundPkr} protection.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium" htmlFor="issue">
+                Report a checklist issue
               </label>
-            </li>
-          ))}
-        </ul>
-        {open.claim ? (
-          <p className="text-sm text-muted-foreground">Checklist report: {open.claim.status}. Rs {open.claim.refundPkr} protection.</p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium" htmlFor="issue">
-              Report a checklist issue
-            </label>
-            <textarea
-              id="issue"
-              value={details}
-              onChange={(event) => setDetails(event.target.value)}
-              className="min-h-24 rounded-xl border border-input bg-transparent px-3 py-2 text-base"
-              placeholder="What did the counter ask for that was not on the list?"
-            />
-            <Button type="button" variant="outline" onClick={report} disabled={pending}>
-              Submit Rs 25 report
-            </Button>
-          </div>
-        )}
-        {open.rating ? (
-          <p className="text-sm">You rated this guide {open.rating.score} out of 5.</p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">Rate the guide</p>
-            <div className="flex gap-2">
-              {[1, 2, 3, 4, 5].map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-label={`${value} star`}
-                  onClick={() => setScore(value)}
-                  className={cn("grid size-10 place-items-center rounded-full", score === value ? "bg-primary text-primary-foreground" : "bg-secondary")}
-                >
-                  {value}
-                </button>
-              ))}
+              <textarea
+                id="issue"
+                value={details}
+                onChange={(event) => setDetails(event.target.value)}
+                className="min-h-24 rounded-xl border border-input bg-transparent px-3 py-2 text-base"
+                placeholder="What did the counter ask for that was not on the list?"
+              />
+              <Button type="button" variant="outline" onClick={report} disabled={pending}>
+                Submit Rs 25 report
+              </Button>
             </div>
-            <Input value={review} onChange={(event) => setReview(event.target.value)} placeholder="Optional note" className="h-11 bg-background text-base" />
-            <Button type="button" variant="ink" onClick={rate} disabled={pending}>
-              Save rating
-            </Button>
-          </div>
-        )}
-        {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+          )}
+          {open.rating ? (
+            <p className="text-sm">You rated this guide {open.rating.score} out of 5.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-medium">Rate the guide</p>
+              <div className="flex gap-2">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-label={`${value} star`}
+                    onClick={() => setScore(value)}
+                    className={cn("grid size-10 place-items-center rounded-full", score === value ? "bg-primary text-primary-foreground" : "bg-secondary")}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+              <Input value={review} onChange={(event) => setReview(event.target.value)} placeholder="Optional note" className="h-11 bg-background text-base" />
+              <Button type="button" variant="ink" onClick={rate} disabled={pending}>
+                Save rating
+              </Button>
+            </div>
+          )}
+          {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+        </div>
+        <div className="flex min-h-[22rem] flex-col rounded-[1.6rem] bg-card p-4 shadow-[0_22px_40px_-28px_rgba(20,21,24,0.5)] ring-1 ring-foreground/10">
+          <p className="mb-3 text-sm font-semibold">Chat with {open.guideName}</p>
+          <ChatThread accountId={accountId} booking={open} compact />
+        </div>
       </div>
     ) : open ? (
       <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">This booking is still waiting for payment. The checklist stays locked until Rs 50 is confirmed.</p>

@@ -6,12 +6,15 @@ import type {
   AppNotification,
   AppSnapshot,
   BookingRecord,
+  ChatMessage,
   ChecklistItem,
   Earnings,
   OwnVisit,
   PublicVisit,
 } from "@/lib/app-types";
+import { parseChecklistShare } from "@/lib/checklist-message";
 import { fetchCatalog } from "@/lib/catalog.server";
+import { isPendingBookingVisible } from "@/lib/pending-booking";
 import { createClient } from "@/lib/supabase/server";
 
 const emptyEarnings: Earnings = { earnedPkr: 0, reservedPkr: 0, availablePkr: 0, lines: [] };
@@ -31,18 +34,38 @@ export async function loadAppSnapshot(): Promise<AppSnapshot> {
     };
   }
 
+  const guideView = account?.role === "guide";
   const visits = await loadPublicVisits(supabase);
   const [bookings, ownVisits, notifications, earnings] = await Promise.all([
     loadBookings(supabase, visits, account),
-    account?.role === "guide" ? loadOwnVisits(supabase, account.id, catalog.centers) : Promise.resolve([]),
+    account?.guideEnabled ? loadOwnVisits(supabase, account.id, catalog.centers) : Promise.resolve([]),
     account ? loadNotifications(supabase) : Promise.resolve([]),
-    account?.role === "guide" ? loadEarnings(supabase, account.id) : Promise.resolve(emptyEarnings),
+    account?.guideEnabled ? loadEarnings(supabase, account.id) : Promise.resolve(emptyEarnings),
   ]);
 
-  return { account, centers: catalog.centers, visits, bookings, ownVisits, notifications, earnings };
+  return {
+    account,
+    centers: catalog.centers,
+    visits,
+    bookings: filterBookingsForView(bookings, account, guideView),
+    ownVisits: guideView ? ownVisits : [],
+    notifications,
+    earnings: guideView ? earnings : emptyEarnings,
+  };
 }
 
 type Client = NonNullable<Awaited<ReturnType<typeof createClient>>>;
+
+function filterBookingsForView(bookings: BookingRecord[], account: AccountProfile | null, guideView: boolean) {
+  if (!account) return [];
+  return bookings.filter((booking) => {
+    if (!isPendingBookingVisible(booking.paymentState, booking.createdAt) && booking.paymentState !== "paid") {
+      return false;
+    }
+    if (guideView) return booking.guideId === account.id && booking.paymentState === "paid";
+    return booking.seekerId === account.id;
+  });
+}
 
 async function loadPublicVisits(supabase: Client): Promise<PublicVisit[]> {
   const { data, error } = await supabase
@@ -68,7 +91,7 @@ async function loadPublicVisits(supabase: Client): Promise<PublicVisit[]> {
 async function loadBookings(supabase: Client, visits: PublicVisit[], account: AccountProfile | null): Promise<BookingRecord[]> {
   const { data, error } = await supabase
     .from("bookings")
-    .select("id, visit_id, payment_state, paid_at, amount_pkr, guide_share_pkr, created_at, payment_tracker")
+    .select("id, visit_id, seeker_id, payment_state, paid_at, amount_pkr, guide_share_pkr, created_at, payment_tracker")
     .order("created_at", { ascending: false });
   if (error || !data) return [];
 
@@ -107,6 +130,7 @@ async function loadBookings(supabase: Client, visits: PublicVisit[], account: Ac
     return {
       id: row.id,
       visitId: row.visit_id,
+      seekerId: row.seeker_id,
       paymentState: row.payment_state,
       paidAt: row.paid_at,
       amountPkr: row.amount_pkr,
@@ -116,7 +140,7 @@ async function loadBookings(supabase: Client, visits: PublicVisit[], account: Ac
       office: published?.office ?? "",
       branch: published?.branch ?? "",
       serviceName: published?.serviceName ?? "",
-      guideName: published?.guideName ?? (account?.role === "guide" ? account.displayName : "Guide"),
+      guideName: published?.guideName ?? (account?.guideEnabled ? account.displayName : "Guide"),
       guideId: visit?.guide_id ?? published?.guideId ?? "",
       visitedAt: visit?.visited_at ?? published?.visitedAt ?? row.created_at,
       tip: unlocked ? (visit?.tip ?? "") : "",
@@ -241,20 +265,42 @@ async function loadEarnings(supabase: Client, guideId: string): Promise<Earnings
   };
 }
 
-export async function loadThread(bookingId: string) {
-  const supabase = await createClient();
-  if (!supabase) return [];
-  const { data, error } = await supabase
-    .from("chat_messages")
-    .select("id, booking_id, sender_id, body, created_at")
-    .eq("booking_id", bookingId)
-    .order("created_at", { ascending: true });
-  if (error || !data) return [];
-  return data.map((row) => ({
+export function mapChatMessage(row: {
+  id: string;
+  booking_id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+  kind?: string | null;
+  checklist_payload?: unknown;
+}): ChatMessage {
+  const checklist = parseChecklistShare(row.body, row.checklist_payload);
+  return {
     id: row.id,
     bookingId: row.booking_id,
     senderId: row.sender_id,
     body: row.body,
     createdAt: row.created_at,
-  }));
+    kind: checklist ? "checklist" : "text",
+    checklist,
+  };
+}
+
+export async function loadThread(bookingId: string) {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const extended = await supabase
+    .from("chat_messages")
+    .select("id, booking_id, sender_id, body, created_at, kind, checklist_payload")
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: true });
+  const result = extended.error
+    ? await supabase
+        .from("chat_messages")
+        .select("id, booking_id, sender_id, body, created_at")
+        .eq("booking_id", bookingId)
+        .order("created_at", { ascending: true })
+    : extended;
+  if (result.error || !result.data) return [];
+  return result.data.map((row) => mapChatMessage(row));
 }

@@ -19,7 +19,7 @@ const problems = [
 export function Problem() {
   return (
     <section className="bg-white">
-      <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center gap-10 px-5 py-16 lg:px-6 lg:py-20">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col items-center gap-7 px-5 py-10 lg:px-6 lg:py-12">
         <div className="flex w-full flex-col items-center gap-3 text-center">
           <h2 className="text-[1.85rem] leading-tight font-extrabold tracking-[-0.03em] text-[#1E1916] sm:text-[2.35rem] lg:whitespace-nowrap">
             One missing paper can cost you a whole day.

@@ -30,7 +30,7 @@ The Rs 25 is part of the Rs 50. It is not an extra charge. Seekers pay with Jazz
 
 - `/` — public showcase: the problem, the three-step solution, pricing, Lahore testimonials, and contact.
 - `/register?role=seeker` and `/register?role=guide` — create a seeker or guide account. Email is the login. Phone and a guide's city are saved on the profile. A new account confirms that email before logging in. A guide who has no saved service center is asked for the center they visited the first time they sign in.
-- `/login` — sign in and open the app. Two judge demo buttons sign in as a fictional seeker or guide without a confirmation email. Log out before switching accounts.
+- `/login` — sign in and open the app. Two judge demo buttons sign in as a fictional seeker or guide without a confirmation email. One login can add a guide profile and switch between seeker and guide without a second email.
 - `/app` — the logged-in app. On phones it uses a full-screen layout with bottom navigation. On laptops and desktops it uses the full window with a left sidebar. Seekers pick a center, branch, and service, book for Rs 50, unlock the checklist, report an issue, rate the guide, and chat. Guides who still need a service center complete a short setup first, then log a visit, publish it, see earnings, withdraw, and reply in chat.
 - `/privacy`, `/refund-policy`, `/terms` — policies for Abhi Kiya, Lahore.
 - Contact: **abhikiyasupport@gmail.com** for general questions and support. **abhikiyadispute@gmail.com** for disputes and refund claims. Abhi Kiya, Lahore, Pakistan. The form opens your email app. It does not store a submission.

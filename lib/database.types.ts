@@ -18,6 +18,9 @@ export type Database = {
           phone: string | null;
           city: string;
           center_id: string | null;
+          guide_enabled: boolean;
+          seeker_enabled: boolean;
+          active_view: string;
           created_at: string;
           updated_at: string;
         },
@@ -28,6 +31,9 @@ export type Database = {
           phone?: string | null;
           city?: string;
           center_id?: string | null;
+          guide_enabled?: boolean;
+          seeker_enabled?: boolean;
+          active_view?: string;
           created_at?: string;
           updated_at?: string;
         }
@@ -158,6 +164,8 @@ export type Database = {
           booking_id: string;
           sender_id: string;
           body: string;
+          kind: string;
+          checklist_payload: Json | null;
           created_at: string;
         },
         {
@@ -165,6 +173,8 @@ export type Database = {
           booking_id: string;
           sender_id: string;
           body: string;
+          kind?: string;
+          checklist_payload?: Json | null;
           created_at?: string;
         }
       >;
@@ -271,6 +281,14 @@ export type Database = {
       submit_guide_withdrawal: {
         Args: { p_amount_pkr: number; p_payout_method: string; p_payout_details: string };
         Returns: { id: string; amount_pkr: number; status: string; created_at: string }[];
+      };
+      enable_guide_profile: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
+      set_active_view: {
+        Args: { next_view: string };
+        Returns: undefined;
       };
     };
   };

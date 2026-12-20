@@ -166,3 +166,87 @@
 .phone-scroll::-webkit-scrollbar {
   display: none;
 }
+
+.reveal-block {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.reveal-block[data-revealed="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+.hero-depth {
+  perspective: 1200px;
+}
+
+.hero-mock {
+  transform: rotateY(-8deg) rotateX(4deg);
+  transform-style: preserve-3d;
+}
+
+.hero-float {
+  transform: translateZ(28px);
+}
+
+.checklist-depth {
+  transform: rotateY(6deg) rotateX(2deg);
+  transform-style: preserve-3d;
+}
+
+.locked-stage {
+  perspective: 900px;
+}
+
+.locked-card {
+  transform: rotate(-4deg) rotateY(-8deg);
+  transform-style: preserve-3d;
+  transition: transform 0.45s ease;
+}
+
+.locked-card-open {
+  transform: rotate(0deg) rotateY(0deg) translateY(-4px);
+}
+
+.lock-pop {
+  animation: lock-pop 0.7s ease;
+}
+
+.booking-tilt,
+.pay-card,
+.account-hero,
+.notify-panel,
+.checklist-card {
+  transform-style: preserve-3d;
+}
+
+.booking-tilt {
+  transform: perspective(1100px) rotateX(1.5deg);
+}
+
+.pay-card {
+  transform: perspective(1000px) rotateX(2deg);
+}
+
+@keyframes lock-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12) rotate(-8deg); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-block,
+  .hero-mock,
+  .hero-float,
+  .checklist-depth,
+  .locked-card,
+  .booking-tilt,
+  .pay-card {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}

@@ -24,6 +24,7 @@ export type ChecklistItem = {
 export type BookingRecord = {
   id: string;
   visitId: string;
+  seekerId: string;
   paymentState: string;
   paidAt: string | null;
   amountPkr: number;
@@ -70,6 +71,8 @@ export type ChatMessage = {
   senderId: string;
   body: string;
   createdAt: string;
+  kind: "text" | "checklist";
+  checklist: import("@/lib/checklist-message").ChecklistShare | null;
 };
 
 export type EarningLine = {

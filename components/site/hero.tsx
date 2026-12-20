@@ -13,7 +13,7 @@ const offices = ["NADRA", "Passport", "Excise", "Electricity"] as const;
 export function Hero() {
   return (
     <section className="bg-[#FEF5EC]">
-      <div className="mx-auto grid w-full max-w-[1120px] items-center gap-10 px-5 py-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:px-6 lg:py-14">
+      <div className="mx-auto grid w-full max-w-[1120px] items-center gap-8 px-5 py-8 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10 lg:px-6 lg:py-10">
         <div className="flex flex-col items-start gap-5 lg:gap-6">
           <p className="text-[13px] font-semibold text-[#C64F00] sm:text-[14px]">
             For anyone visiting a government office
@@ -51,8 +51,8 @@ export function Hero() {
           </ul>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[520px] pb-8 lg:pb-6">
-          <div className="overflow-hidden rounded-[22px] border border-[#E8D9CB] bg-[#F7F1EA] shadow-[0_24px_60px_rgba(80,48,20,0.12)]">
+        <div className="hero-depth relative mx-auto w-full max-w-[520px] pb-8 lg:pb-6">
+          <div className="hero-mock overflow-hidden rounded-[22px] border border-[#E8D9CB] bg-[#F7F1EA] shadow-[0_28px_60px_rgba(80,48,20,0.16)]">
             <div className="flex items-center gap-2 border-b border-[#E8D9CB] bg-[#F3EBE3] px-4 py-3">
               <span className="size-2.5 rounded-full bg-[#FF5F57]" />
               <span className="size-2.5 rounded-full bg-[#FEBC2E]" />
@@ -93,7 +93,7 @@ export function Hero() {
               </ul>
             </div>
           </div>
-          <div className="absolute bottom-0 left-3 flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 shadow-[0_12px_30px_rgba(80,48,20,0.14)] sm:left-0">
+          <div className="hero-float absolute bottom-0 left-3 flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 shadow-[0_16px_34px_rgba(80,48,20,0.18)] sm:left-0">
             <span className="grid size-8 place-items-center rounded-full bg-[#FEF5EC] text-[#C64F00]">
               <Lock className="size-4" strokeWidth={2.2} />
             </span>

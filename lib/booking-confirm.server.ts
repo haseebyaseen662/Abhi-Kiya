@@ -5,8 +5,12 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type ConfirmedBooking = {
+  id: string;
   summary: string;
   checklist: string[];
+  branch: string;
+  serviceName: string;
+  guideName: string;
 };
 
 export async function readConfirmedBooking(tracker: string): Promise<ConfirmedBooking | null> {
@@ -16,7 +20,7 @@ export async function readConfirmedBooking(tracker: string): Promise<ConfirmedBo
 
   const { data: booking } = await admin
     .from("bookings")
-    .select("visit_id, payment_state")
+    .select("id, visit_id, payment_state")
     .eq("payment_tracker", token)
     .maybeSingle();
   if (!booking || booking.payment_state !== "paid") return null;
@@ -34,8 +38,12 @@ export async function readConfirmedBooking(tracker: string): Promise<ConfirmedBo
   const serviceName = visit?.service_name?.trim() || "checklist";
   const guideName = visit?.guide_name?.trim() || "the guide";
   return {
+    id: booking.id,
     summary: `${branch} · ${serviceName}. The checklist from ${guideName} is unlocked.`,
     checklist: (items ?? []).map((item) => item.label),
+    branch,
+    serviceName,
+    guideName,
   };
 }
 

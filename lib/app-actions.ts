@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { checklistAdTitle, encodeChecklistBody, type ChecklistShare } from "@/lib/checklist-message";
+import { isStalePendingBooking } from "@/lib/pending-booking";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -44,8 +46,13 @@ export async function findOwnBooking(visitId: string): Promise<{ ok: true; booki
     .order("created_at", { ascending: false });
   if (error) return { ok: false, error: "A seeker account is needed to book this checklist." };
   const rows = data ?? [];
-  const row = rows.find((item) => item.payment_state.toLowerCase() === "paid") ?? rows[0];
+  const paid = rows.find((item) => item.payment_state.toLowerCase() === "paid");
+  if (paid) return { ok: true, booking: { id: paid.id, paymentState: paid.payment_state, tracker: paid.payment_tracker } };
+  const row = rows[0];
   if (!row) return { ok: true, booking: null };
+  if (isStalePendingBooking(row.payment_state, row.created_at)) {
+    return { ok: true, booking: { id: row.id, paymentState: "pending", tracker: null } };
+  }
   return { ok: true, booking: { id: row.id, paymentState: row.payment_state, tracker: row.payment_tracker } };
 }
 
@@ -139,6 +146,90 @@ export async function sendChatMessage(bookingId: string, body: string): Promise<
   return { ok: true, id: data.id };
 }
 
+export async function sendChecklistMessage(bookingId: string): Promise<ActionResult> {
+  const { supabase, id } = await userId();
+  if (!supabase || !id) return { ok: false, error: "Log in to send a checklist." };
+
+  const { data: booking } = await supabase
+    .from("bookings")
+    .select("id, visit_id, seeker_id, payment_state")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (!booking || booking.payment_state !== "paid") {
+    return { ok: false, error: "Only a paid checklist from this booking can be sent." };
+  }
+
+  const { data: visit } = await supabase
+    .from("guide_visits")
+    .select("id, guide_id, service_id")
+    .eq("id", booking.visit_id)
+    .maybeSingle();
+  if (!visit || (booking.seeker_id !== id && visit.guide_id !== id)) {
+    return { ok: false, error: "Only a paid checklist from this booking can be sent." };
+  }
+
+  const [{ data: items }, { data: published }] = await Promise.all([
+    supabase.from("checklist_items").select("label, position").eq("visit_id", booking.visit_id).order("position", { ascending: true }),
+    supabase.from("public_guide_visits").select("guide_name, office, branch, service_name").eq("id", booking.visit_id).maybeSingle(),
+  ]);
+
+  const share: ChecklistShare = {
+    bookingId: booking.id,
+    office: published?.office ?? "",
+    branch: published?.branch ?? "",
+    serviceName: published?.service_name ?? "",
+    guideName: published?.guide_name ?? "",
+    items: (items ?? []).map((item) => item.label),
+  };
+  if (share.items.length === 0) return { ok: false, error: "This booking has no checklist to send." };
+
+  const title = checklistAdTitle(share);
+  const structured = await supabase
+    .from("chat_messages")
+    .insert({
+      booking_id: booking.id,
+      sender_id: id,
+      body: `Checklist · ${title}`.slice(0, 2000),
+      kind: "checklist",
+      checklist_payload: share,
+    })
+    .select("id")
+    .single();
+  if (!structured.error && structured.data) return { ok: true, id: structured.data.id };
+
+  const fallbackBody = encodeChecklistBody(share);
+  if (fallbackBody.length > 2000) return { ok: false, error: "This checklist is too long to send in chat." };
+  const fallback = await supabase
+    .from("chat_messages")
+    .insert({ booking_id: booking.id, sender_id: id, body: fallbackBody })
+    .select("id")
+    .single();
+  if (fallback.error || !fallback.data) return { ok: false, error: "The checklist could not be sent." };
+  return { ok: true, id: fallback.data.id };
+}
+
+export async function enableGuideProfile(): Promise<ActionResult> {
+  const { supabase, id } = await userId();
+  if (!supabase || !id) return { ok: false, error: "Log in to add a guide profile." };
+  const rpc = await supabase.rpc("enable_guide_profile");
+  if (!rpc.error) {
+    revalidatePath("/app");
+    return { ok: true };
+  }
+  return { ok: false, error: "Guide profile setup needs the latest account update. Try again after it is applied." };
+}
+
+export async function setActiveView(view: "seeker" | "guide"): Promise<ActionResult> {
+  const { supabase, id } = await userId();
+  if (!supabase || !id) return { ok: false, error: "Log in to switch accounts." };
+  const rpc = await supabase.rpc("set_active_view", { next_view: view });
+  if (!rpc.error) {
+    revalidatePath("/app");
+    return { ok: true };
+  }
+  return { ok: false, error: "Account switching needs the latest account update. Try again after it is applied." };
+}
+
 export async function markNotificationsRead(): Promise<void> {
   const { supabase, id } = await userId();
   if (!supabase || !id) return;
@@ -155,13 +246,17 @@ export async function saveGuideCenter(centerId: string): Promise<ActionResult> {
   const { supabase, id } = await userId();
   if (!supabase || !id) return { ok: false, error: "Log in as a guide to save your service center." };
 
-  const { data: profile, error: profileError } = await supabase
+  const extended = await supabase
     .from("profiles")
-    .select("role, center_id")
+    .select("role, center_id, guide_enabled, active_view")
     .eq("id", id)
     .maybeSingle();
-  if (profileError || !profile) return { ok: false, error: "The service center could not be saved." };
-  if (profile.role !== "guide") return { ok: false, error: "A guide account is required." };
+  const profile = extended.error
+    ? (await supabase.from("profiles").select("role, center_id").eq("id", id).maybeSingle()).data
+    : extended.data;
+  if (!profile) return { ok: false, error: "The service center could not be saved." };
+  const guideReady = profile.role === "guide" || ("guide_enabled" in profile && Boolean(profile.guide_enabled));
+  if (!guideReady) return { ok: false, error: "A guide account is required." };
   if (profile.center_id) return { ok: true, id: profile.center_id };
 
   const { data: center, error: centerError } = await supabase
@@ -175,7 +270,6 @@ export async function saveGuideCenter(centerId: string): Promise<ActionResult> {
     .from("profiles")
     .update({ center_id: center.id })
     .eq("id", id)
-    .eq("role", "guide")
     .is("center_id", null)
     .select("center_id")
     .maybeSingle();
