@@ -218,8 +218,18 @@
 .pay-card,
 .account-hero,
 .notify-panel,
-.checklist-card {
+.checklist-card,
+.chat-bubble,
+.depth-card {
   transform-style: preserve-3d;
+}
+
+.chat-bubble {
+  box-shadow: 0 10px 18px -16px rgba(20, 21, 24, 0.55);
+}
+
+.depth-card {
+  box-shadow: 0 16px 32px -24px rgba(20, 21, 24, 0.45);
 }
 
 .booking-tilt {

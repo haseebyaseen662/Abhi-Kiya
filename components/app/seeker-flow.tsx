@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, Building2, Car, Flame, IdCard, Search, Star, X, Zap, type LucideIcon } from "lucide-react";
 
-import { ChatThread } from "@/components/app/chat-thread";
+import { ChatComposer, ChatMessages, ChatThread, useBookingChat } from "@/components/app/chat-thread";
 import { LockedChecklist } from "@/components/app/locked-checklist";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -316,7 +316,7 @@ export function BookingPanel({
 }) {
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(
-    initialBookingId ?? bookings.find((booking) => booking.paymentState === "paid")?.id ?? null,
+    initialBookingId ?? (wide ? (bookings.find((booking) => booking.paymentState === "paid")?.id ?? null) : null),
   );
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [details, setDetails] = useState("");
@@ -407,7 +407,9 @@ export function BookingPanel({
             ))}
           </ul>
           {open.claim ? (
-            <p className="text-sm text-muted-foreground">Checklist report: {open.claim.status}. Rs {open.claim.refundPkr} protection.</p>
+            <p className="w-fit rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-foreground">
+              Report {open.claim.status.replaceAll("_", " ")} · Rs {open.claim.refundPkr}
+            </p>
           ) : (
             <div className="flex flex-col gap-2">
               <label className="text-sm font-medium" htmlFor="issue">
@@ -426,7 +428,7 @@ export function BookingPanel({
             </div>
           )}
           {open.rating ? (
-            <p className="text-sm">You rated this guide {open.rating.score} out of 5.</p>
+            <p className="w-fit rounded-full bg-secondary px-3 py-1 text-xs font-semibold">Rated {open.rating.score}/5</p>
           ) : (
             <div className="flex flex-col gap-2">
               <p className="text-sm font-medium">Rate the guide</p>
@@ -474,11 +476,163 @@ export function BookingPanel({
     );
   }
 
+  if (open) {
+    return (
+      <MobileBookingScreen
+        booking={open}
+        accountId={accountId}
+        checks={checks}
+        setChecks={setChecks}
+        details={details}
+        setDetails={setDetails}
+        review={review}
+        setReview={setReview}
+        score={score}
+        setScore={setScore}
+        message={message}
+        pending={pending}
+        onBack={() => setOpenId(null)}
+        onReport={() => void report()}
+        onRate={() => void rate()}
+      />
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className="phone-scroll flex h-full min-h-0 flex-col gap-3 overflow-y-auto pb-2">
       <h2 className="text-[1.7rem] font-semibold tracking-tight">Bookings</h2>
       {list}
-      {open && open.paymentState === "paid" ? detail : null}
+    </div>
+  );
+}
+
+function MobileBookingScreen({
+  booking,
+  accountId,
+  checks,
+  setChecks,
+  details,
+  setDetails,
+  review,
+  setReview,
+  score,
+  setScore,
+  message,
+  pending,
+  onBack,
+  onReport,
+  onRate,
+}: {
+  booking: BookingRecord;
+  accountId: string;
+  checks: Record<string, boolean>;
+  setChecks: (update: (current: Record<string, boolean>) => Record<string, boolean>) => void;
+  details: string;
+  setDetails: (value: string) => void;
+  review: string;
+  setReview: (value: string) => void;
+  score: number;
+  setScore: (value: number) => void;
+  message: string | null;
+  pending: boolean;
+  onBack: () => void;
+  onReport: () => void;
+  onRate: () => void;
+}) {
+  const chat = useBookingChat(booking.id);
+  const paid = booking.paymentState === "paid";
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 border-b border-border bg-background pb-3">
+        <button type="button" onClick={onBack} className="mb-2 text-sm font-medium">
+          ← Bookings
+        </button>
+        <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">{booking.office || "Office"}</p>
+        <h2 className="text-xl font-semibold tracking-tight">
+          {booking.branch || "Branch"} · {booking.serviceName || "Service"}
+        </h2>
+        <p className="text-sm text-muted-foreground">{booking.guideName}</p>
+      </div>
+      <div className="phone-scroll min-h-0 flex-1 overflow-y-auto py-3">
+        {paid ? (
+          <div className="flex flex-col gap-3">
+            <section className="depth-card rounded-[1.4rem] bg-card p-3 ring-1 ring-foreground/10">
+              <p className="mb-2 text-xs font-semibold tracking-[0.12em] text-primary uppercase">Checklist</p>
+              <ul className="flex flex-col gap-1.5">
+                {booking.checklist.map((item) => (
+                  <li key={item.id}>
+                    <label className="flex items-center gap-3 rounded-xl bg-secondary/80 px-3 py-2 text-sm leading-5">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={Boolean(checks[item.id])}
+                        onChange={(event) => setChecks((current) => ({ ...current, [item.id]: event.target.checked }))}
+                      />
+                      {item.label}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {booking.claim ? (
+                  <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold">
+                    Report {booking.claim.status.replaceAll("_", " ")} · Rs {booking.claim.refundPkr}
+                  </span>
+                ) : null}
+                {booking.rating ? <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold">Rated {booking.rating.score}/5</span> : null}
+              </div>
+            </section>
+            {!booking.claim ? (
+              <section className="depth-card flex flex-col gap-2 rounded-[1.4rem] bg-card p-3 ring-1 ring-foreground/10">
+                <label className="text-sm font-medium" htmlFor="issue-mobile">
+                  Report a checklist issue
+                </label>
+                <textarea
+                  id="issue-mobile"
+                  value={details}
+                  onChange={(event) => setDetails(event.target.value)}
+                  className="min-h-20 rounded-xl border border-input bg-transparent px-3 py-2 text-base"
+                  placeholder="What did the counter ask for that was not on the list?"
+                />
+                <Button type="button" variant="outline" onClick={onReport} disabled={pending}>
+                  Submit Rs 25 report
+                </Button>
+              </section>
+            ) : null}
+            {!booking.rating ? (
+              <section className="depth-card flex flex-col gap-2 rounded-[1.4rem] bg-card p-3 ring-1 ring-foreground/10">
+                <p className="text-sm font-medium">Rate the guide</p>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-label={`${value} star`}
+                      onClick={() => setScore(value)}
+                      className={cn("grid size-10 place-items-center rounded-full", score === value ? "bg-primary text-primary-foreground" : "bg-secondary")}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
+                <Input value={review} onChange={(event) => setReview(event.target.value)} placeholder="Optional note" className="h-11 bg-background text-base" />
+                <Button type="button" variant="ink" onClick={onRate} disabled={pending}>
+                  Save rating
+                </Button>
+              </section>
+            ) : null}
+            {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+            <section className="depth-card rounded-[1.4rem] bg-card p-3 ring-1 ring-foreground/10">
+              <p className="mb-2 text-sm font-semibold">Chat with {booking.guideName}</p>
+              <ChatMessages accountId={accountId} messages={chat.messages} />
+            </section>
+          </div>
+        ) : (
+          <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">This booking is still waiting for payment. The checklist stays locked until Rs 50 is confirmed.</p>
+        )}
+      </div>
+      {paid ? <ChatComposer booking={booking} {...chat} /> : null}
     </div>
   );
 }

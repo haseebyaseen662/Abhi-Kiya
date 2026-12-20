@@ -7,7 +7,7 @@ export function ChecklistCard({ share, mine = false }: { share: ChecklistShare; 
   return (
     <div
       className={cn(
-        "checklist-card w-full max-w-[18rem] rounded-[1.3rem] border p-3 shadow-[0_16px_30px_-22px_rgba(80,48,20,0.55)]",
+        "checklist-card w-full max-w-[18rem] rounded-[1.3rem] border p-3 shadow-[0_14px_28px_-18px_rgba(80,48,20,0.45)]",
         mine ? "border-primary/30 bg-[#fff7f0] text-foreground" : "border-[#ead7c4] bg-white text-foreground",
       )}
     >

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 
-import { ChatThread } from "@/components/app/chat-thread";
+import { ChatComposer, ChatMessages, ChatThread, useBookingChat } from "@/components/app/chat-thread";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { BookingRecord } from "@/lib/app-types";
+import { initials } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 export function Inbox({
@@ -35,13 +37,18 @@ export function Inbox({
                 type="button"
                 onClick={() => setOpenId(booking.id)}
                 className={cn(
-                  "flex w-full flex-col gap-1 rounded-2xl bg-card p-4 text-left shadow-[0_10px_24px_-20px_rgba(20,21,24,0.45)] ring-1 ring-foreground/10",
+                  "depth-card flex w-full items-center gap-3 rounded-2xl bg-card p-4 text-left ring-1 ring-foreground/10",
                   wide && activeId === booking.id && "ring-2 ring-primary",
                 )}
               >
-                <span className="font-semibold">{booking.guideName}</span>
-                <span className="text-sm text-muted-foreground">
-                  {booking.office} · {booking.branch} · {booking.serviceName}
+                <Avatar>
+                  <AvatarFallback>{initials(booking.guideName)}</AvatarFallback>
+                </Avatar>
+                <span className="min-w-0">
+                  <span className="block font-semibold">{booking.guideName}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {booking.office} · {booking.branch} · {booking.serviceName}
+                  </span>
                 </span>
               </button>
             </li>
@@ -51,26 +58,21 @@ export function Inbox({
     </>
   );
 
-  const conversation = open ? (
-    <div className={cn("flex flex-col gap-3", wide && "h-full min-h-0")}>
-      {wide ? null : (
-        <button type="button" onClick={() => setOpenId(null)} className="text-left text-sm font-medium">
-          ← Messages
-        </button>
-      )}
-      <div>
-        <h2 className="text-xl font-semibold">{open.guideName}</h2>
-        <p className="text-sm text-muted-foreground">
-          {open.office} · {open.branch} · {open.serviceName}
-        </p>
-      </div>
-      <ChatThread accountId={accountId} booking={open} wide={wide} />
-    </div>
-  ) : (
-    <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">Select a conversation to read messages.</p>
-  );
-
   if (wide) {
+    const conversation = open ? (
+      <div className="flex h-full min-h-0 flex-col gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">{open.guideName}</h2>
+          <p className="text-sm text-muted-foreground">
+            {open.office} · {open.branch} · {open.serviceName}
+          </p>
+        </div>
+        <ChatThread accountId={accountId} booking={open} wide />
+      </div>
+    ) : (
+      <p className="rounded-2xl bg-secondary px-4 py-5 text-sm leading-6">Select a conversation to read messages.</p>
+    );
+
     return (
       <div className="flex h-full min-h-0 flex-col gap-4">
         <h2 className="text-4xl font-semibold tracking-tight">Messages</h2>
@@ -88,17 +90,38 @@ export function Inbox({
 
   if (!open) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="phone-scroll flex h-full min-h-0 flex-col gap-3 overflow-y-auto pb-2">
         <h2 className="text-[1.7rem] font-semibold tracking-tight">Messages</h2>
         {threadList}
-        {threads.length > 0 ? (
-          <p className="rounded-2xl bg-secondary px-4 py-4 text-sm leading-6 text-muted-foreground">
-            Open a conversation to ask about the counter or send the unlocked checklist.
-          </p>
-        ) : null}
       </div>
     );
   }
 
-  return conversation;
+  return <MobileConversation accountId={accountId} booking={open} onBack={() => setOpenId(null)} />;
+}
+
+function MobileConversation({ accountId, booking, onBack }: { accountId: string; booking: BookingRecord; onBack: () => void }) {
+  const chat = useBookingChat(booking.id);
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex shrink-0 items-center gap-3 border-b border-border pb-3">
+        <button type="button" onClick={onBack} aria-label="Back to messages" className="grid size-9 place-items-center rounded-full bg-secondary text-sm font-semibold">
+          ←
+        </button>
+        <Avatar>
+          <AvatarFallback>{initials(booking.guideName)}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{booking.guideName}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {booking.office} · {booking.serviceName}
+          </p>
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col py-3">
+        <ChatMessages accountId={accountId} messages={chat.messages} scroll />
+      </div>
+      <ChatComposer booking={booking} {...chat} />
+    </div>
+  );
 }
