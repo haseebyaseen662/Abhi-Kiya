@@ -82,8 +82,10 @@ export function DesktopApp({
             aria-label={unread ? "Notifications, new" : "Notifications"}
             aria-expanded={bellOpen}
             onClick={() => {
-              setBellOpen((open) => !open);
-              if (unread) void markNotificationsRead();
+              setBellOpen((open) => {
+                if (open && unread) void markNotificationsRead();
+                return !open;
+              });
             }}
             className="relative grid size-11 place-items-center rounded-full border-2 border-foreground/80 bg-card text-foreground"
           >
@@ -118,8 +120,23 @@ export function DesktopApp({
         </div>
         {bellOpen ? (
           <div className="absolute inset-0 z-30">
-            <button type="button" className="absolute inset-0" aria-label="Close notifications" onClick={() => setBellOpen(false)} />
-            <NotificationsPanel wide notifications={snapshot.notifications} onClose={() => setBellOpen(false)} />
+            <button
+              type="button"
+              className="absolute inset-0"
+              aria-label="Close notifications"
+              onClick={() => {
+                setBellOpen(false);
+                if (unread) void markNotificationsRead();
+              }}
+            />
+            <NotificationsPanel
+              wide
+              notifications={snapshot.notifications}
+              onClose={() => {
+                setBellOpen(false);
+                if (unread) void markNotificationsRead();
+              }}
+            />
           </div>
         ) : null}
         {selected && !guide ? (

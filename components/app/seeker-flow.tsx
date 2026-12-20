@@ -381,7 +381,7 @@ export function BookingPanel({
 
   const detail =
     open && open.paymentState === "paid" ? (
-      <div className={cn("grid gap-4", wide && "xl:grid-cols-[minmax(0,1.05fr)_minmax(18rem,0.95fr)]")}>
+      <div className={cn("grid gap-4", wide && "min-h-[32rem] xl:grid-cols-[minmax(0,1.05fr)_minmax(18rem,0.95fr)]")}>
         <div className="booking-tilt flex flex-col gap-4 rounded-[1.6rem] bg-card p-4 shadow-[0_22px_40px_-28px_rgba(20,21,24,0.5)] ring-1 ring-foreground/10">
           <div>
             <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">Unlocked checklist</p>

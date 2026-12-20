@@ -12,6 +12,32 @@ import { parseChecklistShare } from "@/lib/checklist-message";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
+let checklistColumnsAvailable: boolean | null = null;
+
+async function loadMessages(
+  client: NonNullable<ReturnType<typeof createClient>>,
+  bookingId: string,
+) {
+  if (checklistColumnsAvailable !== false) {
+    const extended = await client
+      .from("chat_messages")
+      .select("id, booking_id, sender_id, body, created_at, kind, checklist_payload")
+      .eq("booking_id", bookingId)
+      .order("created_at", { ascending: true });
+    if (!extended.error) {
+      checklistColumnsAvailable = true;
+      return extended.data ?? [];
+    }
+    checklistColumnsAvailable = false;
+  }
+  const fallback = await client
+    .from("chat_messages")
+    .select("id, booking_id, sender_id, body, created_at")
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: true });
+  return fallback.data ?? [];
+}
+
 function mapRows(
   rows: {
     id: string;
@@ -61,20 +87,9 @@ export function ChatThread({
     const bookingId = booking.id;
 
     async function load() {
-      const extended = await client
-        .from("chat_messages")
-        .select("id, booking_id, sender_id, body, created_at, kind, checklist_payload")
-        .eq("booking_id", bookingId)
-        .order("created_at", { ascending: true });
-      const result = extended.error
-        ? await client
-            .from("chat_messages")
-            .select("id, booking_id, sender_id, body, created_at")
-            .eq("booking_id", bookingId)
-            .order("created_at", { ascending: true })
-        : extended;
-      if (!active || !result.data) return;
-      setMessages(mapRows(result.data));
+      const rows = await loadMessages(client, bookingId);
+      if (!active) return;
+      setMessages(mapRows(rows));
     }
 
     void load();
@@ -104,19 +119,8 @@ export function ChatThread({
   async function refresh() {
     const supabase = createClient();
     if (!supabase) return;
-    const extended = await supabase
-      .from("chat_messages")
-      .select("id, booking_id, sender_id, body, created_at, kind, checklist_payload")
-      .eq("booking_id", booking.id)
-      .order("created_at", { ascending: true });
-    const result = extended.error
-      ? await supabase
-          .from("chat_messages")
-          .select("id, booking_id, sender_id, body, created_at")
-          .eq("booking_id", booking.id)
-          .order("created_at", { ascending: true })
-      : extended;
-    if (result.data) setMessages(mapRows(result.data));
+    const rows = await loadMessages(supabase, booking.id);
+    setMessages(mapRows(rows));
   }
 
   async function send() {

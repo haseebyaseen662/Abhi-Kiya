@@ -91,6 +91,11 @@ export function Inbox({
       <div className="flex flex-col gap-3">
         <h2 className="text-[1.7rem] font-semibold tracking-tight">Messages</h2>
         {threadList}
+        {threads.length > 0 ? (
+          <p className="rounded-2xl bg-secondary px-4 py-4 text-sm leading-6 text-muted-foreground">
+            Open a conversation to ask about the counter or send the unlocked checklist.
+          </p>
+        ) : null}
       </div>
     );
   }
